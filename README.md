@@ -54,21 +54,18 @@ npm run build      # comprueba tipos y genera dist/
 
 El micrófono solo funciona en `https://` o en `localhost`. Para probar en el móvil, usa la versión publicada o un túnel HTTPS.
 
-## Publicar en GitHub Pages
+## Publicación
 
-El flujo `.github/workflows/deploy.yml` compila y publica la app en cada push a `main`. Para activarlo:
+La app está publicada en **Vercel**, conectado a este repositorio. Cada push a la rama de producción (la principal del repositorio) publica una versión nueva, y cada push a otra rama genera una vista previa.
 
-1. En el repositorio, ve a **Settings → Pages**.
-2. En **Build and deployment → Source**, elige **GitHub Actions**.
-
-La app queda en `https://<usuario>.github.io/<repositorio>/`.
+Vercel detecta Vite solo: el build es `npm run build` y la salida, `dist`. No hacen falta variables de entorno ni reglas de rutas, porque la app navega con `#/`.
 
 ## Conectar Spotify (opcional)
 
 Para **pegar enlaces** de Spotify no hace falta nada. Para ver tus canciones más escuchadas, tus «Me gusta» y buscar:
 
 1. Crea una app gratuita en <https://developer.spotify.com/dashboard>.
-2. En **Redirect URIs**, añade la dirección exacta donde está publicada Chordplay. La propia app te la muestra con un botón para copiarla.
+2. En **Redirect URIs**, añade la dirección exacta de producción de Chordplay en Vercel. La propia app te la muestra con un botón para copiarla. Las URLs de vista previa cambian en cada despliegue, así que el inicio de sesión solo funciona en la de producción.
 3. Copia el **Client ID** en Chordplay → *Añadir canción → Spotify → Configurar conexión*.
 4. Mientras la app de Spotify esté en *Development mode*, añade tu correo en **User Management**.
 
