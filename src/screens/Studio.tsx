@@ -1,0 +1,778 @@
+// Studio: learn any song from YouTube or Spotify. The mic listens while the
+// track plays and writes a chord timeline synced to the track's clock.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from '../components/Icon';
+import { ChordDiagram } from '../components/ChordDiagram';
+import { Cover, MicPrompt, Seg, Sheet, Switch, TopBar } from '../components/ui';
+import { SpotifyMedia, YouTubeMedia, type MediaApi } from '../components/Media';
+import { SongPlayer } from './SongView';
+import { songById } from '../data/songs';
+import { useApp, toast, type UserSong, type TimedChord, type SongSource } from '../lib/store';
+import { go, useRoute } from '../lib/router';
+import { useChromaFrames, useInstrument, usePracticeClock, useWakeLock } from '../lib/hooks';
+import { useFrame, useMic } from '../lib/mic';
+import { ChromaAverager, rankChords, vocabulary } from '../lib/chroma';
+import { chordSymbol, displayChord, parseChord, QUALITIES } from '../lib/music';
+import { parseSheet, timelineToSheet, toChordPro, uniqueChords } from '../lib/chordpro';
+import { fetchYouTubeInfo, parseYouTubeId, splitVideoTitle, ytSearchUrl, ytThumb } from '../lib/youtube';
+import { fetchSpotifyInfo, isSpotifyConnected, parseSpotifyLink, redirectUri, spotify, spotifyLogout, startSpotifyLogin, trackImage, type SpotifyTrack } from '../lib/spotify';
+
+function emptySong(): UserSong {
+  return { id: 'u' + Date.now().toString(36), title: '', artist: '', source: { type: 'none' }, sheet: '', timeline: [], createdAt: Date.now() };
+}
+
+const fmt = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
+export function StudioScreen({ id }: { id: string }) {
+  const { query } = useRoute();
+  const existing = useApp((s) => s.mySongs.find((x) => x.id === id));
+  const saveSong = useApp((s) => s.saveSong);
+  const deleteSong = useApp((s) => s.deleteSong);
+  usePracticeClock();
+  useWakeLock();
+
+  const [song, setSong] = useState<UserSong>(() => {
+    if (existing) return existing;
+    const s = emptySong();
+    const pre = query.get('sheet');
+    const b = pre ? songById(pre) : undefined;
+    if (b) return { ...s, title: b.title, artist: b.artist, sheet: b.sheet, bpm: b.bpm };
+    return s;
+  });
+  const src = query.get('src') ?? 'youtube';
+  const [picking, setPicking] = useState(!existing && src !== 'paste');
+  const [dirty, setDirty] = useState(!existing);
+  const update = (p: Partial<UserSong>) => {
+    setSong((s) => ({ ...s, ...p }));
+    setDirty(true);
+  };
+
+  const save = () => {
+    const s = { ...song, title: song.title.trim() || 'Mi canción' };
+    saveSong(s);
+    setDirty(false);
+    toast('Guardada en Mis canciones');
+    if (id === 'new') go('/studio/' + s.id, true);
+  };
+
+  if (id !== 'new' && !existing) {
+    return (
+      <div className="screen full">
+        <TopBar title="Estudio" fallback="/songs" />
+        <div className="empty">Esta canción ya no existe.</div>
+      </div>
+    );
+  }
+
+  if (picking) {
+    return (
+      <div className="screen full">
+        <TopBar title="Añadir canción" fallback="/songs" />
+        <SourcePicker
+          key={src}
+          initial={src === 'spotify' ? 'spotify' : 'youtube'}
+          prefillTitle={song.title}
+          onPick={(source, meta) => {
+            update({ source, title: song.title || meta.title, artist: song.artist || meta.artist, image: meta.image });
+            setPicking(false);
+          }}
+          onPaste={() => setPicking(false)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="screen full">
+      <TopBar
+        title={song.title || 'Nueva canción'}
+        fallback="/songs"
+        right={
+          <button className={'icon-btn' + (dirty ? ' on' : '')} onClick={save} aria-label="Guardar">
+            <Icon name="check" />
+          </button>
+        }
+      />
+      <StudioBody song={song} update={update} onChangeSource={() => setPicking(true)} />
+      <div className="row mt-l">
+        <button className="btn grow" onClick={save} disabled={!dirty}>
+          <Icon name="check" size={18} /> {dirty ? 'Guardar' : 'Guardada'}
+        </button>
+        {existing && (
+          <button
+            className="btn ghost"
+            onClick={() => {
+              deleteSong(existing.id);
+              toast('Canción eliminada');
+              go('/songs', true);
+            }}
+            aria-label="Eliminar canción"
+          >
+            <Icon name="trash" size={18} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function SourcePicker({ initial, onPick, onPaste, prefillTitle }: { initial: 'youtube' | 'spotify'; prefillTitle: string; onPick: (s: SongSource, meta: { title: string; artist: string; image?: string }) => void; onPaste: () => void }) {
+  const [tab, setTab] = useState<'youtube' | 'spotify'>(initial);
+  return (
+    <div className="col">
+      <Seg
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'youtube', label: <><Icon name="youtube" size={18} /> YouTube</> },
+          { value: 'spotify', label: <><Icon name="spotify" size={18} /> Spotify</> },
+        ]}
+      />
+      {tab === 'youtube' ? <YouTubePicker onPick={onPick} prefill={prefillTitle} /> : <SpotifyPicker onPick={onPick} />}
+      <div className="divider" />
+      <button className="card tap row" onClick={onPaste}>
+        <div className="badge-icon" style={{ background: 'rgba(255,181,71,.15)', color: 'var(--amber)' }}>
+          <Icon name="edit" />
+        </div>
+        <div className="grow">
+          <div className="title-s">Solo pegar acordes</div>
+          <div className="tiny muted">Copia una hoja de acordes de cualquier web y pégala.</div>
+        </div>
+        <Icon name="next" />
+      </button>
+    </div>
+  );
+}
+
+function YouTubePicker({ onPick, prefill }: { onPick: (s: SongSource, meta: { title: string; artist: string; image?: string }) => void; prefill: string }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const vid = parseYouTubeId(text);
+  const use = async () => {
+    if (!vid) return;
+    setBusy(true);
+    const info = await fetchYouTubeInfo(vid);
+    setBusy(false);
+    const meta = info ? splitVideoTitle(info.title, info.author) : { title: '', artist: '' };
+    onPick({ type: 'youtube', videoId: vid }, { ...meta, image: ytThumb(vid) });
+  };
+  const search = text && !vid ? text : prefill;
+  return (
+    <div className="col">
+      <div className="field">
+        <label htmlFor="yt">Enlace del vídeo de YouTube</label>
+        <input id="yt" className="input" placeholder="https://youtu.be/…  o escribe para buscar" value={text} onChange={(e) => setText(e.target.value)} inputMode="url" autoComplete="off" />
+      </div>
+      {vid ? (
+        <div className="card row pop" style={{ padding: 10 }}>
+          <img src={ytThumb(vid)} alt="" style={{ width: 96, borderRadius: 10, aspectRatio: '16/9', objectFit: 'cover' }} />
+          <div className="grow small muted">Vídeo detectado</div>
+          <button className="btn small" onClick={use} disabled={busy}>
+            {busy ? 'Cargando…' : 'Usar'}
+          </button>
+        </div>
+      ) : (
+        <a className="btn ghost block" href={ytSearchUrl((search || 'canción') + ' lyrics')} target="_blank" rel="noreferrer">
+          <Icon name="search" size={18} /> Buscar {search ? `«${search}»` : ''} en YouTube
+        </a>
+      )}
+      <p className="tiny dim">
+        Busca la canción en YouTube, toca <b>Compartir → Copiar enlace</b> y pégalo aquí. Consejo: las versiones «lyrics» o «audio» suelen dejar reproducirse dentro de la app.
+      </p>
+    </div>
+  );
+}
+
+function SpotifyPicker({ onPick }: { onPick: (s: SongSource, meta: { title: string; artist: string; image?: string }) => void }) {
+  const clientId = useApp((s) => s.spotifyClientId);
+  const patch = useApp((s) => s.patch);
+  const [connected, setConnected] = useState(isSpotifyConnected());
+  const [list, setList] = useState<'top' | 'saved' | 'recent' | 'search'>('top');
+  const [tracks, setTracks] = useState<SpotifyTrack[] | null>(null);
+  const [err, setErr] = useState('');
+  const [q, setQ] = useState('');
+  const [link, setLink] = useState('');
+  const [setup, setSetup] = useState(false);
+  const [cid, setCid] = useState(clientId);
+
+  useEffect(() => {
+    if (!connected || list === 'search') return;
+    setTracks(null);
+    setErr('');
+    const f = list === 'top' ? spotify.top : list === 'saved' ? spotify.saved : spotify.recent;
+    f()
+      .then(setTracks)
+      .catch((e: Error) => {
+        setErr(e.message);
+        if (!isSpotifyConnected()) setConnected(false);
+      });
+  }, [connected, list]);
+
+  const doSearch = async () => {
+    if (!q.trim()) return;
+    setList('search');
+    setTracks(null);
+    try {
+      setTracks(await spotify.search(q));
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+
+  const pickTrack = (t: SpotifyTrack) => onPick({ type: 'spotify', uri: t.uri }, { title: t.name, artist: t.artists.map((a) => a.name).join(', '), image: trackImage(t) });
+
+  const parsedLink = parseSpotifyLink(link);
+  const useLink = async () => {
+    if (!parsedLink) return;
+    const info = await fetchSpotifyInfo(`https://open.spotify.com/${parsedLink.kind}/${parsedLink.id}`);
+    onPick({ type: 'spotify', uri: parsedLink.uri }, { title: info?.title ?? '', artist: '', image: info?.image });
+  };
+
+  const https = location.protocol === 'https:' || ['127.0.0.1', '[::1]'].includes(location.hostname);
+
+  return (
+    <div className="col">
+      {connected ? (
+        <>
+          <div className="row">
+            <input className="input grow" placeholder="Buscar en Spotify" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && doSearch()} aria-label="Buscar en Spotify" />
+            <button className="icon-btn big" style={{ width: 50, height: 50 }} onClick={doSearch} aria-label="Buscar">
+              <Icon name="search" />
+            </button>
+          </div>
+          <div className="hscroll">
+            {(
+              [
+                ['top', 'Tus favoritas'],
+                ['saved', 'Me gusta'],
+                ['recent', 'Recientes'],
+              ] as const
+            ).map(([k, l]) => (
+              <button key={k} className={'chip' + (list === k ? ' on' : '')} onClick={() => setList(k)}>
+                {l}
+              </button>
+            ))}
+          </div>
+          {err && <div className="notice warn">{err}</div>}
+          {!tracks && !err && <div className="empty">Cargando…</div>}
+          <div className="col" style={{ gap: 4 }}>
+            {tracks?.map((t) => (
+              <button key={t.id + list} className="list-row" onClick={() => pickTrack(t)}>
+                {trackImage(t) ? <img src={trackImage(t)} alt="" width={52} height={52} style={{ borderRadius: 8 }} /> : <Cover title={t.name} colors={['#1ed760', '#5ab8ff']} size={52} radius={8} />}
+                <div className="grow" style={{ overflow: 'hidden' }}>
+                  <div style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.name}</div>
+                  <div className="tiny muted" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {t.artists.map((a) => a.name).join(', ')}
+                  </div>
+                </div>
+                <Icon name="plus" />
+              </button>
+            ))}
+            {tracks && tracks.length === 0 && <div className="empty">Nada por aquí todavía.</div>}
+          </div>
+          <button
+            className="link-btn"
+            onClick={() => {
+              spotifyLogout();
+              setConnected(false);
+            }}
+          >
+            <Icon name="logout" size={16} /> &nbsp;Desconectar Spotify
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="field">
+            <label htmlFor="sp">Enlace de una canción de Spotify</label>
+            <input id="sp" className="input" placeholder="https://open.spotify.com/track/…" value={link} onChange={(e) => setLink(e.target.value)} inputMode="url" autoComplete="off" />
+          </div>
+          <button className="btn spotify block" disabled={!parsedLink || parsedLink.kind !== 'track'} onClick={useLink}>
+            <Icon name="spotify" size={18} /> Usar esta canción
+          </button>
+          <p className="tiny dim">En Spotify: ⋯ → Compartir → Copiar enlace de la canción. No hace falta iniciar sesión.</p>
+          <div className="card mt">
+            <div className="row">
+              <div className="badge-icon" style={{ background: 'rgba(30,215,96,.15)', color: '#1ed760' }}>
+                <Icon name="spotify" />
+              </div>
+              <div className="grow">
+                <div className="title-s">Conecta tu cuenta</div>
+                <div className="tiny muted">Para ver tus canciones más escuchadas, tus «Me gusta» y buscar.</div>
+              </div>
+            </div>
+            {!setup ? (
+              <button className="btn ghost block mt" onClick={() => setSetup(true)}>
+                Configurar conexión
+              </button>
+            ) : (
+              <div className="col mt">
+                {!https && <div className="notice warn">Spotify solo acepta conexiones desde una dirección HTTPS. Abre Chordplay desde su web publicada.</div>}
+                <ol className="small" style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <li>
+                    Entra en{' '}
+                    <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">
+                      Spotify for Developers
+                    </a>{' '}
+                    y crea una app gratuita (marca «Web API»).
+                  </li>
+                  <li>
+                    En <b>Redirect URIs</b> añade exactamente:
+                    <div className="row mt-s" style={{ gap: 8 }}>
+                      <code className="kbd grow">{redirectUri()}</code>
+                      <button className="icon-btn" onClick={() => navigator.clipboard?.writeText(redirectUri()).then(() => toast('Copiado'))} aria-label="Copiar dirección">
+                        <Icon name="copy" size={18} />
+                      </button>
+                    </div>
+                  </li>
+                  <li>En «User Management» añade el correo de tu cuenta de Spotify.</li>
+                  <li>Copia el <b>Client ID</b> de tu app y pégalo aquí:</li>
+                </ol>
+                <input className="input" placeholder="Client ID" value={cid} onChange={(e) => setCid(e.target.value.trim())} autoComplete="off" aria-label="Client ID de Spotify" />
+                <button
+                  className="btn spotify block"
+                  disabled={cid.length < 16}
+                  onClick={async () => {
+                    patch({ spotifyClientId: cid });
+                    try {
+                      await startSpotifyLogin(cid, '#/studio/new?src=spotify');
+                    } catch (e) {
+                      toast((e as Error).message);
+                    }
+                  }}
+                >
+                  Conectar con Spotify
+                </button>
+                <p className="tiny dim">El inicio de sesión ocurre en la web de Spotify. Chordplay solo guarda el permiso de lectura en este dispositivo.</p>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function StudioBody({ song, update, onChangeSource }: { song: UserSong; update: (p: Partial<UserSong>) => void; onChangeSource: () => void }) {
+  const { inst, tuning, notation, leftHanded, shapeFor } = useInstrument();
+  const [api, setApi] = useState<MediaApi | null>(null);
+  const [now, setNow] = useState(0);
+  const [tab, setTab] = useState<'sync' | 'sheet'>(song.timeline.length || song.source.type !== 'none' ? 'sync' : 'sheet');
+  const [detecting, setDetecting] = useState(false);
+  const [sevenths, setSevenths] = useState(false);
+  const [rate, setRate] = useState(1);
+  const [edit, setEdit] = useState<{ index: number } | null>(null);
+  const [addAt, setAddAt] = useState<number | null>(null);
+  const [pasting, setPasting] = useState(!song.sheet && song.source.type === 'none');
+  const [pasteText, setPasteText] = useState('');
+  const { status, start, error, active, stop } = useMic();
+  const averager = useRef(new ChromaAverager(0.3));
+  const det = useRef({ cand: '', n: 0, last: '' });
+  const vocab = useMemo(() => vocabulary(sevenths), [sevenths]);
+  const lastPoll = useRef(0);
+  const timelineRef = useRef(song.timeline);
+  timelineRef.current = song.timeline;
+
+  useFrame((t) => {
+    if (!api || t - lastPoll.current < 100) return;
+    lastPoll.current = t;
+    setNow(api.time());
+  }, !!api);
+
+  // Chord transcription.
+  useChromaFrames(
+    detecting && active && !!api,
+    (chroma, energy, rms) => {
+      if (!api?.playing()) return;
+      if (rms < 0.005 || energy < 0.8) {
+        det.current.n = 0;
+        return;
+      }
+      const avg = averager.current.push(chroma);
+      const r = rankChords(avg, vocab);
+      if (r[0].score < 0.7 || r[0].score - r[1].score < 0.012) return;
+      const d = det.current;
+      if (r[0].chord === d.cand) d.n++;
+      else {
+        d.cand = r[0].chord;
+        d.n = 1;
+      }
+      if (d.n === 4 && d.cand !== d.last) {
+        d.last = d.cand;
+        const t = Math.max(0, api.time() - 0.45);
+        update({ timeline: insertChord(timelineRef.current, t, d.cand) });
+      }
+    },
+    100,
+  );
+
+  const timeline = song.timeline;
+  const curIdx = findIndexAt(timeline, now);
+  const cur = timeline[curIdx];
+  const next = timeline[curIdx + 1];
+  const toNext = next ? Math.max(0, next.t - now) : 0;
+  const segLen = next && cur ? next.t - cur.t : 1;
+
+  const startDetect = async () => {
+    if (!(await start())) return;
+    averager.current.reset();
+    det.current = { cand: '', n: 0, last: timeline[findIndexAt(timeline, api?.time() ?? 0)]?.chord ?? '' };
+    setDetecting(true);
+    api?.play();
+  };
+
+  const stopDetect = () => {
+    setDetecting(false);
+    update({ timeline: cleanTimeline(timeline) });
+    stop();
+  };
+
+  const chordsUsed = useMemo(() => [...new Set(timeline.map((t) => t.chord))], [timeline]);
+  const sheetChords = useMemo(() => uniqueChords(parseSheet(song.sheet).lines), [song.sheet]);
+
+  return (
+    <div className="col" style={{ gap: 14 }}>
+      {song.source.type === 'youtube' && <YouTubeMedia videoId={song.source.videoId} onReady={setApi} onTitle={(t, a) => !song.title && update(splitVideoTitle(t, a))} />}
+      {song.source.type === 'spotify' && <SpotifyMedia uri={song.source.uri} onReady={setApi} />}
+
+      <div className="grid-2">
+        <div className="field">
+          <label htmlFor="st">Título</label>
+          <input id="st" className="input" value={song.title} onChange={(e) => update({ title: e.target.value })} placeholder="Título" />
+        </div>
+        <div className="field">
+          <label htmlFor="sa">Artista</label>
+          <input id="sa" className="input" value={song.artist} onChange={(e) => update({ artist: e.target.value })} placeholder="Artista" />
+        </div>
+      </div>
+      <div className="row wrap gap-s">
+        <button className="chip" onClick={onChangeSource}>
+          <Icon name={song.source.type === 'spotify' ? 'spotify' : song.source.type === 'youtube' ? 'youtube' : 'link'} size={16} /> {song.source.type === 'none' ? 'Añadir audio o vídeo' : 'Cambiar fuente'}
+        </button>
+        {api?.setRate && (
+          <span className="row gap-s">
+            {[0.5, 0.75, 1].map((r) => (
+              <button
+                key={r}
+                className={'chip' + (rate === r ? ' on' : '')}
+                onClick={() => {
+                  setRate(r);
+                  api.setRate?.(r);
+                }}
+              >
+                <Icon name="turtle" size={14} /> {r}x
+              </button>
+            ))}
+          </span>
+        )}
+      </div>
+
+      <Seg
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'sync', label: 'Acordes sincronizados' },
+          { value: 'sheet', label: 'Hoja de acordes' },
+        ]}
+      />
+
+      {tab === 'sync' && (
+        <>
+          {song.source.type === 'none' ? (
+            <div className="notice">
+              <Icon name="info" size={18} />
+              <span>Añade un vídeo de YouTube o una canción de Spotify para sincronizar los acordes con la música.</span>
+            </div>
+          ) : (
+            <>
+              {/* Now playing chord */}
+              <div className="card pad-l" style={{ background: 'linear-gradient(160deg,#2c2352,#1d1838)' }}>
+                <div className="row" style={{ alignItems: 'center', gap: 16 }}>
+                  <div style={{ width: 120, flex: 'none' }}>
+                    {cur && shapeFor(cur.chord) ? <ChordDiagram shape={shapeFor(cur.chord)} tuning={tuning} leftHanded={leftHanded} rootPc={parseChord(cur.chord)?.root} compact /> : <div className="empty tiny">—</div>}
+                  </div>
+                  <div className="grow">
+                    <div className="tiny muted">{fmt(now)} · ahora</div>
+                    <div key={cur?.chord + String(curIdx)} className="pop" style={{ fontSize: 54, fontWeight: 850, lineHeight: 1 }}>
+                      {cur ? displayChord(cur.chord, notation) : '—'}
+                    </div>
+                    {next && (
+                      <>
+                        <div className="small muted mt-s">
+                          Siguiente: <b style={{ color: 'var(--text)' }}>{displayChord(next.chord, notation)}</b> en {toNext.toFixed(1)} s
+                        </div>
+                        <div className="bar mint mt-s" style={{ height: 6 }}>
+                          <i style={{ width: `${Math.min(100, (1 - toNext / Math.max(0.1, segLen)) * 100)}%`, transition: 'none' }} />
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Detect */}
+              {!detecting && !active ? (
+                <div className="card">
+                  <div className="row">
+                    <div className="badge-icon" style={{ background: 'rgba(46,230,166,.15)', color: 'var(--mint)' }}>
+                      <Icon name="sparkles" />
+                    </div>
+                    <div className="grow">
+                      <div className="title-s">Sacar acordes escuchando</div>
+                      <div className="tiny muted">Reproduce la canción y el micro anotará los acordes en el momento exacto.</div>
+                    </div>
+                  </div>
+                  <label className="row between mt small" style={{ fontWeight: 700 }}>
+                    Detectar también séptimas (7, m7)
+                    <Switch on={sevenths} onChange={setSevenths} label="Detectar séptimas" />
+                  </label>
+                  {status === 'denied' || status === 'error' || status === 'unsupported' ? (
+                    <MicPrompt status={status} error={error} onStart={startDetect} compact />
+                  ) : (
+                    <button className="btn mint block mt" onClick={startDetect} disabled={!api}>
+                      <Icon name="mic" size={18} /> {timeline.length ? 'Seguir detectando' : 'Detectar acordes'}
+                    </button>
+                  )}
+                  <p className="tiny dim mt-s">Funciona mejor con el volumen alto o reproduciendo en otro altavoz. En iPhone, el sonido puede bajar mientras el micro está activo.</p>
+                </div>
+              ) : (
+                <div className="card row" style={{ borderColor: 'var(--mint)' }}>
+                  <div className="badge-icon pulse" style={{ background: 'rgba(46,230,166,.15)', color: 'var(--mint)' }}>
+                    <Icon name="mic" />
+                  </div>
+                  <div className="grow">
+                    <div className="title-s">{detecting ? 'Escuchando la canción…' : 'Micrófono listo'}</div>
+                    <div className="tiny muted">{detecting ? `${timeline.length} cambios de acorde anotados` : 'Pulsa detectar para empezar'}</div>
+                  </div>
+                  {detecting ? (
+                    <button className="btn small" onClick={stopDetect}>
+                      Parar
+                    </button>
+                  ) : (
+                    <button className="btn mint small" onClick={startDetect}>
+                      Detectar
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Timeline */}
+              <div className="row between">
+                <div className="title-s">Línea de tiempo</div>
+                <div className="row gap-s">
+                  <button className="chip" onClick={() => setAddAt(now)} disabled={!api}>
+                    <Icon name="plus" size={14} /> Aquí
+                  </button>
+                  {timeline.length > 0 && (
+                    <button className="chip" onClick={() => update({ timeline: [] })}>
+                      <Icon name="trash" size={14} /> Borrar
+                    </button>
+                  )}
+                </div>
+              </div>
+              {timeline.length === 0 ? (
+                <div className="empty small">Aún no hay acordes. Detéctalos o añádelos a mano en el momento que suenan.</div>
+              ) : (
+                <div className="row wrap" style={{ gap: 8 }}>
+                  {timeline.map((c, i) => (
+                    <button
+                      key={i + c.chord + c.t}
+                      className="chip"
+                      onClick={() => api?.seek(c.t)}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        setEdit({ index: i });
+                      }}
+                      style={{ height: 44, padding: '0 10px 0 12px', background: i === curIdx ? 'var(--mint)' : undefined, color: i === curIdx ? '#06261c' : undefined, borderColor: i === curIdx ? 'var(--mint)' : undefined }}
+                    >
+                      <span style={{ fontSize: 16, fontWeight: 850 }}>{displayChord(c.chord, notation)}</span>
+                      <span className="tiny" style={{ opacity: 0.7 }}>
+                        {fmt(c.t)}
+                      </span>
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Editar ${c.chord}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEdit({ index: i });
+                        }}
+                        style={{ display: 'grid', placeItems: 'center', width: 24, height: 24, opacity: 0.7 }}
+                      >
+                        <Icon name="edit" size={14} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {chordsUsed.length > 0 && (
+                <>
+                  <div className="title-s mt">Acordes de la canción</div>
+                  <div className="hscroll">
+                    {chordsUsed.map((c) => (
+                      <div key={c} className="chord-card" style={{ width: 92 }}>
+                        <div style={{ fontWeight: 800 }}>{displayChord(c, notation)}</div>
+                        {shapeFor(c) && <ChordDiagram shape={shapeFor(c)} tuning={tuning} leftHanded={leftHanded} compact showFingers={false} />}
+                      </div>
+                    ))}
+                  </div>
+                  {!song.sheet && (
+                    <button className="link-btn" onClick={() => update({ sheet: timelineToSheet(timeline.map((t) => t.chord)) })}>
+                      <Icon name="list" size={16} /> &nbsp;Crear hoja de acordes con estos acordes
+                    </button>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </>
+      )}
+
+      {tab === 'sheet' && (
+        <>
+          {pasting || !song.sheet ? (
+            <div className="col">
+              <div className="field">
+                <label htmlFor="paste">Pega la letra con acordes</label>
+                <textarea id="paste" className="input" value={pasteText || song.sheet} onChange={(e) => setPasteText(e.target.value)} placeholder={'Am        C\nHola, esta es mi canción\nG         F\ncon los acordes encima'} />
+              </div>
+              <p className="tiny dim">Acepta acordes encima de la letra (como en la mayoría de webs) o el formato [Am]letra. Las secciones como «Estribillo:» se detectan solas.</p>
+              <div className="row">
+                <button
+                  className="btn grow"
+                  disabled={!(pasteText || song.sheet).trim()}
+                  onClick={() => {
+                    update({ sheet: toChordPro(pasteText || song.sheet) });
+                    setPasting(false);
+                  }}
+                >
+                  Convertir y guardar
+                </button>
+                <a className="btn ghost" href={`https://www.google.com/search?q=${encodeURIComponent((song.title + ' ' + song.artist + ' acordes').trim())}`} target="_blank" rel="noreferrer" aria-label="Buscar acordes en la web">
+                  <Icon name="search" size={18} />
+                </a>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="row between">
+                <span className="tiny muted">{sheetChords.map((c) => displayChord(c, notation)).join(' · ')}</span>
+                <button
+                  className="chip"
+                  onClick={() => {
+                    setPasteText(song.sheet);
+                    setPasting(true);
+                  }}
+                >
+                  <Icon name="edit" size={14} /> Editar
+                </button>
+              </div>
+              <SongPlayer key={song.sheet + inst} sheetText={song.sheet} title={song.title} artist={song.artist} bpm={song.bpm} compactHeader />
+            </>
+          )}
+        </>
+      )}
+
+      <ChordPicker
+        open={!!edit || addAt !== null}
+        initial={edit ? timeline[edit.index]?.chord : cur?.chord}
+        onClose={() => {
+          setEdit(null);
+          setAddAt(null);
+        }}
+        onDelete={
+          edit
+            ? () => {
+                update({ timeline: timeline.filter((_, i) => i !== edit.index) });
+                setEdit(null);
+              }
+            : undefined
+        }
+        onPick={(c) => {
+          if (edit) update({ timeline: timeline.map((x, i) => (i === edit.index ? { ...x, chord: c } : x)) });
+          else if (addAt !== null) update({ timeline: insertChord(timeline, addAt, c, true) });
+          setEdit(null);
+          setAddAt(null);
+        }}
+      />
+    </div>
+  );
+}
+
+function findIndexAt(tl: TimedChord[], t: number): number {
+  let lo = -1;
+  for (let i = 0; i < tl.length; i++) {
+    if (tl[i].t <= t + 0.05) lo = i;
+    else break;
+  }
+  return lo;
+}
+
+function insertChord(tl: TimedChord[], t: number, chord: string, manual = false): TimedChord[] {
+  // Drop entries the new one overrides (re-detection after seeking back).
+  const kept = tl.filter((x) => !(x.t >= t - (manual ? 0.05 : 0.3) && x.t < t + (manual ? 0.05 : 0.9)));
+  const out = [...kept, { t, chord }].sort((a, b) => a.t - b.t);
+  return dedupe(out);
+}
+
+function dedupe(tl: TimedChord[]): TimedChord[] {
+  return tl.filter((x, i) => i === 0 || x.chord !== tl[i - 1].chord);
+}
+
+/** Removes blips shorter than 0.6 s and merges repeats. */
+function cleanTimeline(tl: TimedChord[]): TimedChord[] {
+  const out = tl.filter((x, i) => {
+    const nxt = tl[i + 1];
+    return !nxt || nxt.t - x.t >= 0.6;
+  });
+  return dedupe(out);
+}
+
+export function ChordPicker({ open, initial, onPick, onClose, onDelete }: { open: boolean; initial?: string; onPick: (c: string) => void; onClose: () => void; onDelete?: () => void }) {
+  const notation = useApp((s) => s.notation);
+  const init = initial ? parseChord(initial) : null;
+  const [root, setRoot] = useState(init?.root ?? 0);
+  const [q, setQ] = useState(init?.quality.id ?? '');
+  useEffect(() => {
+    if (open && init) {
+      setRoot(init.root);
+      setQ(init.quality.id);
+    }
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const symbol = chordSymbol(root, q, undefined, root === 3 || root === 10);
+  return (
+    <Sheet open={open} onClose={onClose} label="Elegir acorde">
+      <div className="row between mb">
+        <div className="title-m">Elige el acorde</div>
+        <div style={{ fontSize: 32, fontWeight: 850 }}>{displayChord(symbol, notation)}</div>
+      </div>
+      <div className="grid-3" style={{ gridTemplateColumns: 'repeat(6, minmax(0,1fr))', gap: 6 }}>
+        {Array.from({ length: 12 }, (_, r) => (
+          <button key={r} className={'chip' + (r === root ? ' on' : '')} style={{ justifyContent: 'center', height: 40 }} onClick={() => setRoot(r)}>
+            {displayChord(chordSymbol(r, '', undefined, r === 3 || r === 10), notation)}
+          </button>
+        ))}
+      </div>
+      <div className="row wrap gap-s mt">
+        {QUALITIES.slice(0, 10).map((qq) => (
+          <button key={qq.id} className={'chip' + (qq.id === q ? ' on' : '')} onClick={() => setQ(qq.id)}>
+            {qq.id || 'mayor'}
+          </button>
+        ))}
+      </div>
+      <div className="row mt-l">
+        {onDelete && (
+          <button className="btn ghost" onClick={onDelete} aria-label="Eliminar">
+            <Icon name="trash" size={18} />
+          </button>
+        )}
+        <button className="btn grow" onClick={() => onPick(symbol)}>
+          Usar {displayChord(symbol, notation)}
+        </button>
+      </div>
+    </Sheet>
+  );
+}

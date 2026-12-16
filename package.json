@@ -1,0 +1,26 @@
+{
+  "name": "chordplay",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Chordplay: aprende guitarra y ukelele con vídeos, juegos, afinador en tiempo real y tus canciones de Spotify y YouTube.",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.4"
+  }
+}
