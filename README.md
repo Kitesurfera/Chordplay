@@ -29,7 +29,8 @@ Funciona en el navegador del móvil y se puede instalar como app (PWA). No neces
 - Opciones de cada canción: simplificar, transponer y cejilla (con sugerencia automática cuando evita acordes con cejilla).
 
 **Tu música (Spotify / YouTube)**
-- Pega un enlace de YouTube o Spotify, o conecta tu cuenta de Spotify para ver tus favoritas.
+- Busca la canción dentro de la app (YouTube y Spotify) o pega un enlace de YouTube, YouTube Music o Spotify.
+- Los vídeos de YouTube suenan enteros en la app. Con Spotify Premium, la canción de Spotify también suena entera dentro de la app.
 - Mientras suena, la app **detecta los acordes con el micrófono** y los coloca en una línea de tiempo sincronizada. También puedes añadirlos a mano o pegar una hoja de acordes de cualquier web.
 - Puedes ralentizar los vídeos de YouTube (0,5× y 0,75×).
 
@@ -58,18 +59,38 @@ El micrófono solo funciona en `https://` o en `localhost`. Para probar en el m�
 
 La app está publicada en **Vercel**, conectado a este repositorio. Cada push a la rama de producción (la principal del repositorio) publica una versión nueva, y cada push a otra rama genera una vista previa.
 
-Vercel detecta Vite solo: el build es `npm run build` y la salida, `dist`. No hacen falta variables de entorno ni reglas de rutas, porque la app navega con `#/`.
+Vercel detecta Vite solo: el build es `npm run build` y la salida, `dist`. La carpeta `api/` contiene la función del buscador de YouTube, que Vercel publica automáticamente.
+
+### Variables de entorno (Vercel → Settings → Environment Variables)
+
+| Variable | Para qué | ¿Pública? |
+| --- | --- | --- |
+| `YOUTUBE_API_KEY` | Buscar vídeos de YouTube dentro de la app | No: solo la usa la función del servidor |
+| `VITE_SPOTIFY_CLIENT_ID` | Conectar Spotify con un solo toque | Sí: un Client ID no es secreto |
+
+Después de añadir o cambiar una variable, vuelve a desplegar (**Deployments → ⋯ → Redeploy**) para que se aplique. Sin estas variables la app sigue funcionando: en lugar de buscar dentro de la app, ofrece abrir YouTube y pegar el enlace, y cada persona puede poner su propio Client ID de Spotify.
+
+**Clave de YouTube (gratis):**
+
+1. En <https://console.cloud.google.com/> crea un proyecto.
+2. En **APIs y servicios → Biblioteca**, activa **YouTube Data API v3**.
+3. En **APIs y servicios → Credenciales → Crear credenciales → Clave de API**, crea la clave. En sus restricciones, limítala a **YouTube Data API v3**.
+4. Guárdala en Vercel como `YOUTUBE_API_KEY`.
+
+El cupo gratuito da para unas 100 búsquedas distintas al día. Las búsquedas repetidas se guardan en la caché de Vercel durante un día y no gastan cupo.
 
 ## Conectar Spotify (opcional)
 
-Para **pegar enlaces** de Spotify no hace falta nada. Para ver tus canciones más escuchadas, tus «Me gusta» y buscar:
+Para **pegar enlaces** de Spotify no hace falta nada. Para buscar en Spotify, ver tus favoritas y, con **Premium**, escuchar la canción completa dentro de Chordplay:
 
-1. Entra en <https://developer.spotify.com/dashboard> y crea una app («Create app»). Marca **Web API** y acepta los términos. Spotify exige que la cuenta que crea la app sea **Premium**; las cuentas que se conectan pueden ser gratuitas.
-2. En **Redirect URIs**, añade la dirección exacta de producción de Chordplay en Vercel. La propia app te la muestra con un botón para copiarla. Las URLs de vista previa cambian en cada despliegue, así que el inicio de sesión solo funciona en la de producción.
+1. Entra en <https://developer.spotify.com/dashboard> y crea una app («Create app»). Marca **Web API** y **Web Playback SDK** y acepta los términos. Spotify exige que la cuenta que crea la app sea **Premium**.
+2. En **Redirect URIs**, añade la dirección exacta de producción de Chordplay en Vercel, con la barra final (por ejemplo `https://tu-proyecto.vercel.app/`). Las URLs de vista previa cambian en cada despliegue, así que el inicio de sesión solo funciona en la de producción.
 3. En **User Management**, añade el nombre y el correo de cada cuenta de Spotify que vaya a conectarse, también la tuya. En el plan Personal caben **5 cuentas** como máximo.
-4. Copia el **Client ID** en Chordplay → *Añadir canción → Spotify → Configurar conexión*.
+4. Guarda el **Client ID** en Vercel como `VITE_SPOTIFY_CLIENT_ID` y vuelve a desplegar. Desde ese momento, en la app basta con tocar **Conectar con Spotify**.
 
-El inicio de sesión usa OAuth con PKCE directamente desde el navegador, sin servidor y sin secretos. La sesión dura 6 meses; después la app pide volver a conectar. Sin sesión de Spotify en el navegador, el reproductor integrado solo da avances de 30 segundos.
+Con una cuenta **Premium**, Chordplay aparece como un dispositivo de Spotify y la canción suena completa dentro de la app. Con una cuenta gratuita, o en un navegador que no lo permita, se usa el reproductor de vista previa: suenan 30 segundos si el navegador no tiene abierta la sesión de Spotify.
+
+El inicio de sesión usa OAuth con PKCE directamente desde el navegador, sin servidor y sin secretos. La sesión dura 6 meses; después la app pide volver a conectar.
 
 ## Notas
 

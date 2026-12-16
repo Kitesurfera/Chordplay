@@ -1,7 +1,7 @@
 // Chordplay service worker: app shell offline, network-first for pages,
 // cache-first for hashed build assets. External media (YouTube, Spotify)
-// is never cached.
-const CACHE = 'chordplay-v1';
+// and the app's own /api/ functions (song search) are never cached here.
+const CACHE = 'chordplay-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (e) => {
@@ -20,6 +20,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (url.pathname.includes('/api/')) return;
 
   if (req.mode === 'navigate') {
     e.respondWith(

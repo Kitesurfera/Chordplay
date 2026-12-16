@@ -11,6 +11,7 @@ import { isSpotifyConnected } from '../lib/spotify';
 
 export function SongsScreen() {
   const [q, setQ] = useState('');
+  const [find, setFind] = useState('');
   const [genre, setGenre] = useState<(typeof GENRES)[number]>('Todas');
   const [onlyFav, setOnlyFav] = useState(false);
   const notation = useApp((s) => s.notation);
@@ -39,19 +40,30 @@ export function SongsScreen() {
         <div className="eyebrow" style={{ color: 'var(--mint)' }}>
           Tu música
         </div>
-        <h2 className="title-m mt-s">Aprende tus canciones favoritas</h2>
-        <p className="small muted mt-s">Conecta Spotify o pega un vídeo de YouTube. Chordplay escucha la canción y saca los acordes sincronizados.</p>
-        <div className="row mt" style={{ position: 'relative', zIndex: 1 }}>
-          <button className="btn spotify grow small" onClick={() => go('/studio/new?src=spotify')}>
-            <Icon name="spotify" size={18} /> {isSpotifyConnected() ? 'Mi Spotify' : 'Spotify'}
+        <h2 className="title-m mt-s">¿Qué canción quieres tocar?</h2>
+        <p className="small muted mt-s">Búscala en YouTube o Spotify y suena aquí mismo. Chordplay la escucha y saca los acordes sincronizados.</p>
+        <form
+          className="row mt"
+          style={{ position: 'relative', zIndex: 1 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const v = find.trim();
+            go('/studio/new' + (v ? '?q=' + encodeURIComponent(v) : ''));
+          }}
+        >
+          <input className="input grow" placeholder="Canción, artista o enlace" value={find} onChange={(e) => setFind(e.target.value)} enterKeyHint="search" aria-label="Buscar una canción para aprender" />
+          <button className="icon-btn big" type="submit" style={{ width: 52, height: 52, flex: 'none', background: 'var(--grad)', color: '#1a0f12', border: 0 }} aria-label="Buscar">
+            <Icon name="search" />
           </button>
-          <button className="btn youtube grow small" onClick={() => go('/studio/new?src=youtube')}>
-            <Icon name="youtube" size={18} /> YouTube
+        </form>
+        <div className="row wrap gap-s mt" style={{ position: 'relative', zIndex: 1 }}>
+          <button className="chip" onClick={() => go('/studio/new?src=spotify')}>
+            <Icon name="spotify" size={16} /> {isSpotifyConnected() ? 'Mis favoritas de Spotify' : 'Conectar Spotify'}
+          </button>
+          <button className="chip" onClick={() => go('/studio/new?src=paste')}>
+            <Icon name="edit" size={16} /> Pegar acordes
           </button>
         </div>
-        <button className="link-btn" style={{ position: 'relative', zIndex: 1 }} onClick={() => go('/studio/new?src=paste')}>
-          <Icon name="edit" size={16} /> &nbsp;O pega una hoja de acordes
-        </button>
       </div>
 
       {mySongs.length > 0 && (

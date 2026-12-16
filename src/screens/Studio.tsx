@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { Cover, MicPrompt, Seg, Sheet, Switch, TopBar } from '../components/ui';
-import { SpotifyMedia, YouTubeMedia, type MediaApi } from '../components/Media';
+import { SpotifyAutoMedia, YouTubeMedia, type MediaApi } from '../components/Media';
 import { SongPlayer } from './SongView';
 import { songById } from '../data/songs';
 import { useApp, toast, type UserSong, type TimedChord, type SongSource } from '../lib/store';
@@ -15,7 +15,7 @@ import { ChromaAverager, rankChords, vocabulary } from '../lib/chroma';
 import { chordSymbol, displayChord, parseChord, QUALITIES } from '../lib/music';
 import { parseSheet, timelineToSheet, toChordPro, uniqueChords } from '../lib/chordpro';
 import { fetchYouTubeInfo, parseYouTubeId, splitVideoTitle, ytSearchUrl, ytThumb } from '../lib/youtube';
-import { fetchSpotifyInfo, isSpotifyConnected, parseSpotifyLink, redirectUri, spotify, spotifyLogout, startSpotifyLogin, trackImage, type SpotifyTrack } from '../lib/spotify';
+import { BUILT_IN_CLIENT_ID, fetchSpotifyInfo, isSpotifyConnected, parseSpotifyLink, redirectUri, spotify, spotifyLogout, startSpotifyLogin, trackImage, type SpotifyTrack } from '../lib/spotify';
 
 function emptySong(): UserSong {
   return { id: 'u' + Date.now().toString(36), title: '', artist: '', source: { type: 'none' }, sheet: '', timeline: [], createdAt: Date.now() };
@@ -40,6 +40,7 @@ export function StudioScreen({ id }: { id: string }) {
     return s;
   });
   const src = query.get('src') ?? 'youtube';
+  const q = query.get('q') ?? '';
   const [picking, setPicking] = useState(!existing && src !== 'paste');
   const [dirty, setDirty] = useState(!existing);
   const update = (p: Partial<UserSong>) => {
@@ -47,12 +48,22 @@ export function StudioScreen({ id }: { id: string }) {
     setDirty(true);
   };
 
-  const save = () => {
+  const save = (quiet = false) => {
     const s = { ...song, title: song.title.trim() || 'Mi canción' };
     saveSong(s);
     setDirty(false);
-    toast('Guardada en Mis canciones');
+    if (!quiet) toast('Guardada en Mis canciones');
     if (id === 'new') go('/studio/' + s.id, true);
+    return s;
+  };
+
+  // Spotify login leaves the page: save first so nothing is lost.
+  const connect = () => {
+    const s = save(true);
+    if (!connectSpotify('#/studio/' + s.id)) {
+      toast('Configura Spotify en Añadir canción → Spotify');
+      setPicking(true);
+    }
   };
 
   if (id !== 'new' && !existing) {
@@ -69,9 +80,9 @@ export function StudioScreen({ id }: { id: string }) {
       <div className="screen full">
         <TopBar title="Añadir canción" fallback="/songs" />
         <SourcePicker
-          key={src}
-          initial={src === 'spotify' ? 'spotify' : 'youtube'}
-          prefillTitle={song.title}
+          key={src + q}
+          initialTab={src === 'spotify' ? 'spotify' : 'youtube'}
+          initialQuery={q || song.title}
           onPick={(source, meta) => {
             update({ source, title: song.title || meta.title, artist: song.artist || meta.artist, image: meta.image });
             setPicking(false);
@@ -88,14 +99,14 @@ export function StudioScreen({ id }: { id: string }) {
         title={song.title || 'Nueva canción'}
         fallback="/songs"
         right={
-          <button className={'icon-btn' + (dirty ? ' on' : '')} onClick={save} aria-label="Guardar">
+          <button className={'icon-btn' + (dirty ? ' on' : '')} onClick={() => save()} aria-label="Guardar">
             <Icon name="check" />
           </button>
         }
       />
-      <StudioBody song={song} update={update} onChangeSource={() => setPicking(true)} />
+      <StudioBody song={song} update={update} onChangeSource={() => setPicking(true)} onConnectSpotify={connect} />
       <div className="row mt-l">
-        <button className="btn grow" onClick={save} disabled={!dirty}>
+        <button className="btn grow" onClick={() => save()} disabled={!dirty}>
           <Icon name="check" size={18} /> {dirty ? 'Guardar' : 'Guardada'}
         </button>
         {existing && (
@@ -118,19 +129,135 @@ export function StudioScreen({ id }: { id: string }) {
 
 // ---------------------------------------------------------------------------
 
-function SourcePicker({ initial, onPick, onPaste, prefillTitle }: { initial: 'youtube' | 'spotify'; prefillTitle: string; onPick: (s: SongSource, meta: { title: string; artist: string; image?: string }) => void; onPaste: () => void }) {
-  const [tab, setTab] = useState<'youtube' | 'spotify'>(initial);
+type PickMeta = { title: string; artist: string; image?: string };
+type OnPick = (s: SongSource, meta: PickMeta) => void;
+
+interface YtResult {
+  id: string;
+  title: string;
+  channel: string;
+  thumb: string;
+}
+
+type Found<T> = { status: 'idle' | 'loading' | 'ok' | 'error' | 'unavailable'; items: T[]; msg?: string };
+
+const searchEndpoint = () => location.pathname.replace(/[^/]*$/, '') + 'api/youtube-search';
+
+async function searchYouTube(q: string): Promise<Found<YtResult>> {
+  try {
+    const r = await fetch(searchEndpoint() + '?q=' + encodeURIComponent(q.trim().toLowerCase()));
+    if (r.status === 404 || r.status === 501) return { status: 'unavailable', items: [] };
+    if (r.status === 429) return { status: 'error', items: [], msg: 'La búsqueda de YouTube ha llegado a su límite de hoy. Pega un enlace o prueba mañana.' };
+    if (!r.ok) return { status: 'error', items: [], msg: 'YouTube no ha respondido. Pega un enlace o prueba más tarde.' };
+    // Without the Vercel function (e.g. local preview) the server answers with the app's HTML.
+    if (!(r.headers.get('content-type') ?? '').includes('json')) return { status: 'unavailable', items: [] };
+    const j = (await r.json()) as { items?: YtResult[] };
+    return { status: 'ok', items: j.items ?? [] };
+  } catch {
+    return { status: 'error', items: [], msg: 'Sin conexión con el buscador.' };
+  }
+}
+
+/** Starts the Spotify login with the deployer's Client ID (or the user's own). Returns false if none is set. */
+export function connectSpotify(returnHash: string): boolean {
+  const cid = useApp.getState().spotifyClientId || BUILT_IN_CLIENT_ID;
+  if (!cid) return false;
+  startSpotifyLogin(cid, returnHash).catch((e: Error) => toast(e.message));
+  return true;
+}
+
+function SourcePicker({ initialTab, initialQuery, onPick, onPaste }: { initialTab: 'youtube' | 'spotify'; initialQuery: string; onPick: OnPick; onPaste: () => void }) {
+  const [text, setText] = useState(initialQuery);
+  const [query, setQuery] = useState('');
+  const [tab, setTab] = useState<'youtube' | 'spotify'>(initialTab);
+  const [yt, setYt] = useState<Found<YtResult>>({ status: 'idle', items: [] });
+  const [busy, setBusy] = useState(false);
+  const ytId = parseYouTubeId(text);
+  const spLink = parseSpotifyLink(text);
+  const isLink = !!ytId || !!spLink || /^https?:\/\//.test(text.trim());
+
+  const run = (raw: string) => {
+    const q = raw.trim();
+    if (!q || parseYouTubeId(q) || parseSpotifyLink(q)) return;
+    setQuery(q);
+    setYt({ status: 'loading', items: [] });
+    searchYouTube(q).then(setYt);
+  };
+
+  useEffect(() => {
+    if (initialQuery) run(initialQuery);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const useYouTube = async (id: string, title?: string, channel?: string) => {
+    setBusy(true);
+    const info = title ? { title, author: channel ?? '' } : await fetchYouTubeInfo(id);
+    setBusy(false);
+    const meta = info ? splitVideoTitle(info.title, info.author) : { title: '', artist: '' };
+    onPick({ type: 'youtube', videoId: id }, { ...meta, image: ytThumb(id) });
+  };
+
+  const useSpotifyLink = async () => {
+    if (!spLink || spLink.kind !== 'track') return;
+    setBusy(true);
+    const info = await fetchSpotifyInfo(`https://open.spotify.com/track/${spLink.id}`);
+    setBusy(false);
+    onPick({ type: 'spotify', uri: spLink.uri }, { title: info?.title ?? '', artist: '', image: info?.image });
+  };
+
   return (
     <div className="col">
-      <Seg
-        value={tab}
-        onChange={setTab}
-        options={[
-          { value: 'youtube', label: <><Icon name="youtube" size={18} /> YouTube</> },
-          { value: 'spotify', label: <><Icon name="spotify" size={18} /> Spotify</> },
-        ]}
-      />
-      {tab === 'youtube' ? <YouTubePicker onPick={onPick} prefill={prefillTitle} /> : <SpotifyPicker onPick={onPick} />}
+      <form
+        className="row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(text);
+        }}
+      >
+        <input className="input grow" placeholder="Canción, artista o enlace" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" enterKeyHint="search" aria-label="Buscar canción o pegar enlace" autoFocus={!initialQuery} />
+        <button className="icon-btn big" style={{ width: 52, height: 52, flex: 'none' }} type="submit" aria-label="Buscar" disabled={!text.trim() || isLink}>
+          <Icon name="search" />
+        </button>
+      </form>
+
+      {ytId && (
+        <div className="card row pop" style={{ padding: 10 }}>
+          <img src={ytThumb(ytId)} alt="" style={{ width: 96, borderRadius: 10, aspectRatio: '16/9', objectFit: 'cover' }} />
+          <div className="grow small">
+            <Icon name="youtube" size={16} /> Vídeo de YouTube
+          </div>
+          <button className="btn small" onClick={() => useYouTube(ytId)} disabled={busy}>
+            {busy ? 'Cargando…' : 'Usar'}
+          </button>
+        </div>
+      )}
+      {spLink && (
+        <div className="card row pop" style={{ padding: 10 }}>
+          <div className="badge-icon" style={{ background: 'rgba(30,215,96,.15)', color: '#1ed760' }}>
+            <Icon name="spotify" />
+          </div>
+          <div className="grow small">{spLink.kind === 'track' ? 'Canción de Spotify' : 'Usa el enlace de una canción, no de un álbum o lista.'}</div>
+          {spLink.kind === 'track' && (
+            <button className="btn spotify small" onClick={useSpotifyLink} disabled={busy}>
+              {busy ? 'Cargando…' : 'Usar'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {!isLink && (
+        <>
+          <Seg
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'youtube', label: <><Icon name="youtube" size={18} /> YouTube</> },
+              { value: 'spotify', label: <><Icon name="spotify" size={18} /> Spotify</> },
+            ]}
+          />
+          {tab === 'youtube' ? <YouTubeResults query={query} found={yt} busy={busy} onUse={useYouTube} /> : <SpotifyPanel query={query} onPick={onPick} />}
+        </>
+      )}
+
       <div className="divider" />
       <button className="card tap row" onClick={onPaste}>
         <div className="badge-icon" style={{ background: 'rgba(255,181,71,.15)', color: 'var(--amber)' }}>
@@ -146,223 +273,197 @@ function SourcePicker({ initial, onPick, onPaste, prefillTitle }: { initial: 'yo
   );
 }
 
-function YouTubePicker({ onPick, prefill }: { onPick: (s: SongSource, meta: { title: string; artist: string; image?: string }) => void; prefill: string }) {
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const vid = parseYouTubeId(text);
-  const use = async () => {
-    if (!vid) return;
-    setBusy(true);
-    const info = await fetchYouTubeInfo(vid);
-    setBusy(false);
-    const meta = info ? splitVideoTitle(info.title, info.author) : { title: '', artist: '' };
-    onPick({ type: 'youtube', videoId: vid }, { ...meta, image: ytThumb(vid) });
-  };
-  const search = text && !vid ? text : prefill;
-  return (
-    <div className="col">
-      <div className="field">
-        <label htmlFor="yt">Enlace de YouTube o YouTube Music</label>
-        <input id="yt" className="input" placeholder="https://youtu.be/…  o escribe para buscar" value={text} onChange={(e) => setText(e.target.value)} inputMode="url" autoComplete="off" />
-      </div>
-      {vid ? (
-        <div className="card row pop" style={{ padding: 10 }}>
-          <img src={ytThumb(vid)} alt="" style={{ width: 96, borderRadius: 10, aspectRatio: '16/9', objectFit: 'cover' }} />
-          <div className="grow small muted">Vídeo detectado</div>
-          <button className="btn small" onClick={use} disabled={busy}>
-            {busy ? 'Cargando…' : 'Usar'}
-          </button>
-        </div>
-      ) : (
-        <a className="btn ghost block" href={ytSearchUrl((search || 'canción') + ' lyrics')} target="_blank" rel="noreferrer">
-          <Icon name="search" size={18} /> Buscar {search ? `«${search}»` : ''} en YouTube
+function YouTubeResults({ query, found, busy, onUse }: { query: string; found: Found<YtResult>; busy: boolean; onUse: (id: string, title?: string, channel?: string) => void }) {
+  if (!query)
+    return <p className="small muted">Escribe el nombre de una canción y pulsa buscar. Se reproduce entera aquí mismo. También puedes pegar un enlace de YouTube, YouTube Music o Spotify.</p>;
+  if (found.status === 'loading') return <div className="empty">Buscando…</div>;
+  if (found.status === 'unavailable')
+    return (
+      <div className="col">
+        <a className="btn ghost block" href={ytSearchUrl(query + ' lyrics')} target="_blank" rel="noreferrer">
+          <Icon name="search" size={18} /> Buscar «{query}» en YouTube
         </a>
-      )}
-      <p className="tiny dim">
-        Busca la canción en YouTube o YouTube Music, toca <b>Compartir → Copiar enlace</b> y pégalo aquí. Consejo: las versiones «lyrics» o «audio» suelen dejar reproducirse dentro de la app.
-      </p>
+        <p className="tiny dim">
+          Elige un vídeo, toca <b>Compartir → Copiar enlace</b> y pégalo arriba. (Para buscar sin salir de la app, quien publica Chordplay debe añadir una clave de YouTube en Vercel.)
+        </p>
+      </div>
+    );
+  if (found.status === 'error') return <div className="notice warn">{found.msg}</div>;
+  if (!found.items.length) return <div className="empty">No hay resultados para «{query}».</div>;
+  return (
+    <div className="col" style={{ gap: 4 }}>
+      {found.items.map((v) => (
+        <button key={v.id} className="list-row" onClick={() => onUse(v.id, v.title, v.channel)} disabled={busy}>
+          <img src={v.thumb || ytThumb(v.id)} alt="" style={{ width: 104, borderRadius: 10, aspectRatio: '16/9', objectFit: 'cover', flex: 'none' }} />
+          <div className="grow" style={{ minWidth: 0 }}>
+            <div className="small" style={{ fontWeight: 700, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+              {v.title}
+            </div>
+            <div className="tiny muted" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {v.channel}
+            </div>
+          </div>
+          <Icon name="plus" />
+        </button>
+      ))}
     </div>
   );
 }
 
-function SpotifyPicker({ onPick }: { onPick: (s: SongSource, meta: { title: string; artist: string; image?: string }) => void }) {
-  const clientId = useApp((s) => s.spotifyClientId);
-  const patch = useApp((s) => s.patch);
+function SpotifyPanel({ query, onPick }: { query: string; onPick: OnPick }) {
   const [connected, setConnected] = useState(isSpotifyConnected());
-  const [list, setList] = useState<'top' | 'saved' | 'recent' | 'search'>('top');
+  const [list, setList] = useState<'top' | 'saved' | 'recent'>('top');
   const [tracks, setTracks] = useState<SpotifyTrack[] | null>(null);
   const [err, setErr] = useState('');
-  const [q, setQ] = useState('');
-  const [link, setLink] = useState('');
   const [setup, setSetup] = useState(false);
-  const [cid, setCid] = useState(clientId);
+  const returnHash = '#/studio/new?src=spotify' + (query ? '&q=' + encodeURIComponent(query) : '');
 
   useEffect(() => {
-    if (!connected || list === 'search') return;
+    if (!connected) return;
     setTracks(null);
     setErr('');
-    const f = list === 'top' ? spotify.top : list === 'saved' ? spotify.saved : spotify.recent;
+    const f = query ? () => spotify.search(query) : list === 'top' ? spotify.top : list === 'saved' ? spotify.saved : spotify.recent;
     f()
       .then(setTracks)
       .catch((e: Error) => {
         setErr(e.message);
         if (!isSpotifyConnected()) setConnected(false);
       });
-  }, [connected, list]);
-
-  const doSearch = async () => {
-    if (!q.trim()) return;
-    setList('search');
-    setTracks(null);
-    setErr('');
-    try {
-      setTracks(await spotify.search(q));
-    } catch (e) {
-      setErr((e as Error).message);
-      if (!isSpotifyConnected()) setConnected(false);
-    }
-  };
+  }, [connected, list, query]);
 
   const pickTrack = (t: SpotifyTrack) => onPick({ type: 'spotify', uri: t.uri }, { title: t.name, artist: t.artists.map((a) => a.name).join(', '), image: trackImage(t) });
 
-  const parsedLink = parseSpotifyLink(link);
-  const useLink = async () => {
-    if (!parsedLink) return;
-    const info = await fetchSpotifyInfo(`https://open.spotify.com/${parsedLink.kind}/${parsedLink.id}`);
-    onPick({ type: 'spotify', uri: parsedLink.uri }, { title: info?.title ?? '', artist: '', image: info?.image });
-  };
-
-  const https = location.protocol === 'https:' || ['127.0.0.1', '[::1]'].includes(location.hostname);
+  if (!connected)
+    return (
+      <div className="col">
+        {err && <div className="notice warn">{err}</div>}
+        <div className="card">
+          <div className="row">
+            <div className="badge-icon" style={{ background: 'rgba(30,215,96,.15)', color: '#1ed760' }}>
+              <Icon name="spotify" />
+            </div>
+            <div className="grow">
+              <div className="title-s">Conecta tu Spotify</div>
+              <div className="tiny muted">Busca en Spotify, ve tus favoritas y, con Premium, escucha la canción entera dentro de Chordplay.</div>
+            </div>
+          </div>
+          {!setup && (
+            <button
+              className="btn spotify block mt"
+              onClick={() => {
+                if (!connectSpotify(returnHash)) setSetup(true);
+              }}
+            >
+              <Icon name="spotify" size={18} /> Conectar con Spotify
+            </button>
+          )}
+          {setup && <SpotifySetup returnHash={returnHash} />}
+        </div>
+        {!setup && (useApp.getState().spotifyClientId || BUILT_IN_CLIENT_ID) && (
+          <button className="link-btn" onClick={() => setSetup(true)}>
+            Usar mi propia app de Spotify for Developers
+          </button>
+        )}
+      </div>
+    );
 
   return (
     <div className="col">
-      {connected ? (
-        <>
-          <div className="row">
-            <input className="input grow" placeholder="Buscar en Spotify" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && doSearch()} aria-label="Buscar en Spotify" />
-            <button className="icon-btn big" style={{ width: 50, height: 50 }} onClick={doSearch} aria-label="Buscar">
-              <Icon name="search" />
+      {!query && (
+        <div className="hscroll">
+          {(
+            [
+              ['top', 'Tus favoritas'],
+              ['saved', 'Me gusta'],
+              ['recent', 'Recientes'],
+            ] as const
+          ).map(([k, l]) => (
+            <button key={k} className={'chip' + (list === k ? ' on' : '')} onClick={() => setList(k)}>
+              {l}
             </button>
-          </div>
-          <div className="hscroll">
-            {(
-              [
-                ['top', 'Tus favoritas'],
-                ['saved', 'Me gusta'],
-                ['recent', 'Recientes'],
-              ] as const
-            ).map(([k, l]) => (
-              <button key={k} className={'chip' + (list === k ? ' on' : '')} onClick={() => setList(k)}>
-                {l}
-              </button>
-            ))}
-          </div>
-          {err && <div className="notice warn">{err}</div>}
-          {!tracks && !err && <div className="empty">Cargando…</div>}
-          <div className="col" style={{ gap: 4 }}>
-            {tracks?.map((t) => (
-              <button key={t.id + list} className="list-row" onClick={() => pickTrack(t)}>
-                {trackImage(t) ? <img src={trackImage(t)} alt="" width={52} height={52} style={{ borderRadius: 8 }} /> : <Cover title={t.name} colors={['#1ed760', '#5ab8ff']} size={52} radius={8} />}
-                <div className="grow" style={{ overflow: 'hidden' }}>
-                  <div style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.name}</div>
-                  <div className="tiny muted" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {t.artists.map((a) => a.name).join(', ')}
-                  </div>
-                </div>
-                <Icon name="plus" />
-              </button>
-            ))}
-            {tracks && tracks.length === 0 && <div className="empty">Nada por aquí todavía.</div>}
-          </div>
-          <button
-            className="link-btn"
-            onClick={() => {
-              spotifyLogout();
-              setConnected(false);
-            }}
-          >
-            <Icon name="logout" size={16} /> &nbsp;Desconectar Spotify
-          </button>
-        </>
-      ) : (
-        <>
-          {err && <div className="notice warn">{err}</div>}
-          <div className="field">
-            <label htmlFor="sp">Enlace de una canción de Spotify</label>
-            <input id="sp" className="input" placeholder="https://open.spotify.com/track/…" value={link} onChange={(e) => setLink(e.target.value)} inputMode="url" autoComplete="off" />
-          </div>
-          <button className="btn spotify block" disabled={!parsedLink || parsedLink.kind !== 'track'} onClick={useLink}>
-            <Icon name="spotify" size={18} /> Usar esta canción
-          </button>
-          <p className="tiny dim">En Spotify: ⋯ → Compartir → Copiar enlace de la canción. No hace falta iniciar sesión.</p>
-          <div className="card mt">
-            <div className="row">
-              <div className="badge-icon" style={{ background: 'rgba(30,215,96,.15)', color: '#1ed760' }}>
-                <Icon name="spotify" />
-              </div>
-              <div className="grow">
-                <div className="title-s">Conecta tu cuenta</div>
-                <div className="tiny muted">Para ver tus canciones más escuchadas, tus «Me gusta» y buscar.</div>
+          ))}
+        </div>
+      )}
+      {err && <div className="notice warn">{err}</div>}
+      {!tracks && !err && <div className="empty">Cargando…</div>}
+      <div className="col" style={{ gap: 4 }}>
+        {tracks?.map((t) => (
+          <button key={t.id} className="list-row" onClick={() => pickTrack(t)}>
+            {trackImage(t) ? <img src={trackImage(t)} alt="" width={52} height={52} style={{ borderRadius: 8 }} /> : <Cover title={t.name} colors={['#1ed760', '#5ab8ff']} size={52} radius={8} />}
+            <div className="grow" style={{ overflow: 'hidden' }}>
+              <div style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.name}</div>
+              <div className="tiny muted" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {t.artists.map((a) => a.name).join(', ')}
               </div>
             </div>
-            {!setup ? (
-              <button className="btn ghost block mt" onClick={() => setSetup(true)}>
-                Configurar conexión
-              </button>
-            ) : (
-              <div className="col mt">
-                {!https && <div className="notice warn">Spotify solo acepta conexiones desde una dirección HTTPS. Abre Chordplay desde su web publicada.</div>}
-                <ol className="small" style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <li>
-                    Entra en{' '}
-                    <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">
-                      Spotify for Developers
-                    </a>{' '}
-                    con tu cuenta de Spotify y crea una app («Create app»). Marca <b>Web API</b> y acepta los términos.
-                    <div className="tiny muted mt-s">Spotify exige que la cuenta que crea la app sea Premium. Las cuentas que la usen pueden ser gratuitas.</div>
-                  </li>
-                  <li>
-                    En <b>Redirect URIs</b> añade exactamente:
-                    <div className="row mt-s" style={{ gap: 8 }}>
-                      <code className="kbd grow">{redirectUri()}</code>
-                      <button className="icon-btn" onClick={() => navigator.clipboard?.writeText(redirectUri()).then(() => toast('Copiado'))} aria-label="Copiar dirección">
-                        <Icon name="copy" size={18} />
-                      </button>
-                    </div>
-                  </li>
-                  <li>
-                    En <b>User Management</b> añade el nombre y el correo de cada cuenta de Spotify que vaya a conectarse, también la tuya (máximo 5).
-                  </li>
-                  <li>Copia el <b>Client ID</b> de tu app y pégalo aquí:</li>
-                </ol>
-                <input className="input" placeholder="Client ID" value={cid} onChange={(e) => setCid(e.target.value.trim())} autoComplete="off" aria-label="Client ID de Spotify" />
-                <button
-                  className="btn spotify block"
-                  disabled={cid.length < 16}
-                  onClick={async () => {
-                    patch({ spotifyClientId: cid });
-                    try {
-                      await startSpotifyLogin(cid, '#/studio/new?src=spotify');
-                    } catch (e) {
-                      toast((e as Error).message);
-                    }
-                  }}
-                >
-                  Conectar con Spotify
-                </button>
-                <p className="tiny dim">El inicio de sesión ocurre en la web de Spotify. Chordplay solo guarda el permiso de lectura en este dispositivo.</p>
-              </div>
-            )}
+            <Icon name="plus" />
+          </button>
+        ))}
+        {tracks && tracks.length === 0 && <div className="empty">{query ? `No hay resultados para «${query}».` : 'Nada por aquí todavía.'}</div>}
+      </div>
+      <button
+        className="link-btn"
+        onClick={() => {
+          spotifyLogout();
+          setConnected(false);
+        }}
+      >
+        <Icon name="logout" size={16} /> &nbsp;Desconectar Spotify
+      </button>
+    </div>
+  );
+}
+
+function SpotifySetup({ returnHash }: { returnHash: string }) {
+  const clientId = useApp((s) => s.spotifyClientId);
+  const patch = useApp((s) => s.patch);
+  const [cid, setCid] = useState(clientId);
+  const https = location.protocol === 'https:' || ['127.0.0.1', '[::1]'].includes(location.hostname);
+  return (
+    <div className="col mt">
+      {!https && <div className="notice warn">Spotify solo acepta conexiones desde una dirección HTTPS. Abre Chordplay desde su web publicada.</div>}
+      <ol className="small" style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <li>
+          Entra en{' '}
+          <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">
+            Spotify for Developers
+          </a>{' '}
+          con tu cuenta de Spotify y crea una app («Create app»). Marca <b>Web API</b> y <b>Web Playback SDK</b> y acepta los términos.
+          <div className="tiny muted mt-s">Spotify exige que la cuenta que crea la app sea Premium.</div>
+        </li>
+        <li>
+          En <b>Redirect URIs</b> añade exactamente:
+          <div className="row mt-s" style={{ gap: 8 }}>
+            <code className="kbd grow">{redirectUri()}</code>
+            <button className="icon-btn" onClick={() => navigator.clipboard?.writeText(redirectUri()).then(() => toast('Copiado'))} aria-label="Copiar dirección">
+              <Icon name="copy" size={18} />
+            </button>
           </div>
-        </>
-      )}
+        </li>
+        <li>
+          En <b>User Management</b> añade el nombre y el correo de cada cuenta de Spotify que vaya a conectarse, también la tuya (máximo 5).
+        </li>
+        <li>Copia el <b>Client ID</b> de tu app y pégalo aquí:</li>
+      </ol>
+      <input className="input" placeholder="Client ID" value={cid} onChange={(e) => setCid(e.target.value.trim())} autoComplete="off" aria-label="Client ID de Spotify" />
+      <button
+        className="btn spotify block"
+        disabled={cid.length < 16}
+        onClick={() => {
+          patch({ spotifyClientId: cid });
+          startSpotifyLogin(cid, returnHash).catch((e: Error) => toast(e.message));
+        }}
+      >
+        Conectar con Spotify
+      </button>
+      <p className="tiny dim">El inicio de sesión ocurre en la web de Spotify. Chordplay solo guarda el permiso en este dispositivo.</p>
     </div>
   );
 }
 
 // ---------------------------------------------------------------------------
 
-function StudioBody({ song, update, onChangeSource }: { song: UserSong; update: (p: Partial<UserSong>) => void; onChangeSource: () => void }) {
+function StudioBody({ song, update, onChangeSource, onConnectSpotify }: { song: UserSong; update: (p: Partial<UserSong>) => void; onChangeSource: () => void; onConnectSpotify: () => void }) {
   const { inst, tuning, notation, leftHanded, shapeFor } = useInstrument();
   const [api, setApi] = useState<MediaApi | null>(null);
   const [now, setNow] = useState(0);
@@ -423,11 +524,15 @@ function StudioBody({ song, update, onChangeSource }: { song: UserSong; update: 
   const segLen = next && cur ? next.t - cur.t : 1;
 
   const startDetect = async () => {
-    if (!(await start())) return;
+    // Start the music inside the tap (iOS only allows audio from a user gesture).
+    api?.play();
+    if (!(await start())) {
+      api?.pause();
+      return;
+    }
     averager.current.reset();
     det.current = { cand: '', n: 0, last: timeline[findIndexAt(timeline, api?.time() ?? 0)]?.chord ?? '' };
     setDetecting(true);
-    api?.play();
   };
 
   const stopDetect = () => {
@@ -442,7 +547,7 @@ function StudioBody({ song, update, onChangeSource }: { song: UserSong; update: 
   return (
     <div className="col" style={{ gap: 14 }}>
       {song.source.type === 'youtube' && <YouTubeMedia videoId={song.source.videoId} onReady={setApi} onTitle={(t, a) => !song.title && update(splitVideoTitle(t, a))} />}
-      {song.source.type === 'spotify' && <SpotifyMedia uri={song.source.uri} onReady={setApi} />}
+      {song.source.type === 'spotify' && <SpotifyAutoMedia uri={song.source.uri} title={song.title} artist={song.artist} image={song.image} onReady={setApi} onConnect={onConnectSpotify} />}
 
       <div className="grid-2">
         <div className="field">

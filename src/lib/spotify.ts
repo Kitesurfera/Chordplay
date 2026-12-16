@@ -5,7 +5,21 @@ const TOKEN_KEY = 'chordplay-spotify-token';
 const VERIFIER_KEY = 'chordplay-spotify-verifier';
 const STATE_KEY = 'chordplay-spotify-state';
 const CLIENT_KEY = 'chordplay-spotify-client';
-const SCOPES = ['user-top-read', 'user-library-read', 'user-read-recently-played', 'playlist-read-private'];
+const SCOPES = [
+  'user-top-read',
+  'user-library-read',
+  'user-read-recently-played',
+  'playlist-read-private',
+  // Full playback inside Chordplay (Web Playback SDK, Premium accounts).
+  'streaming',
+  'user-read-email',
+  'user-read-private',
+  'user-read-playback-state',
+  'user-modify-playback-state',
+];
+
+/** Client ID set once by whoever deploys Chordplay (Vercel env var), so users only tap "Conectar". */
+export const BUILT_IN_CLIENT_ID: string = (import.meta.env.VITE_SPOTIFY_CLIENT_ID ?? '').trim();
 
 export interface SpotifyTrack {
   id: string;
@@ -20,6 +34,7 @@ interface Token {
   access: string;
   refresh: string;
   expiresAt: number;
+  scope?: string;
 }
 
 export function redirectUri(): string {
@@ -105,12 +120,13 @@ export async function handleSpotifyRedirect(): Promise<{ ok: boolean; hash: stri
   }
 }
 
-function saveToken(j: { access_token: string; refresh_token?: string; expires_in: number }) {
+function saveToken(j: { access_token: string; refresh_token?: string; expires_in: number; scope?: string }) {
   const prev = readToken();
   const t: Token = {
     access: j.access_token,
     refresh: j.refresh_token ?? prev?.refresh ?? '',
     expiresAt: Date.now() + (j.expires_in - 60) * 1000,
+    scope: j.scope ?? prev?.scope ?? '',
   };
   localStorage.setItem(TOKEN_KEY, JSON.stringify(t));
 }
@@ -131,7 +147,12 @@ export function spotifyLogout() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
-async function accessToken(): Promise<string | null> {
+/** True when the saved login allows playing full songs inside Chordplay. */
+export function canStreamSpotify(): boolean {
+  return (readToken()?.scope ?? '').split(' ').includes('streaming');
+}
+
+export async function accessToken(): Promise<string | null> {
   const t = readToken();
   if (!t) return null;
   if (Date.now() < t.expiresAt) return t.access;
@@ -159,10 +180,14 @@ async function accessToken(): Promise<string | null> {
   return readToken()?.access ?? null;
 }
 
-async function api<T>(path: string): Promise<T> {
+async function request(method: string, path: string, body?: unknown): Promise<Response> {
   const tok = await accessToken();
   if (!tok) throw new Error('Conecta tu cuenta de Spotify.');
-  const r = await fetch('https://api.spotify.com/v1' + path, { headers: { Authorization: 'Bearer ' + tok } });
+  const r = await fetch('https://api.spotify.com/v1' + path, {
+    method,
+    headers: { Authorization: 'Bearer ' + tok, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
   if (r.status === 401) {
     spotifyLogout();
     throw new Error('La sesión de Spotify ha caducado. Vuelve a conectar.');
@@ -172,8 +197,26 @@ async function api<T>(path: string): Promise<T> {
     const j = await r.json().catch(() => null);
     throw new Error(j?.error?.reason === 'QUOTA_EXCEEDED' ? 'Tu app de Spotify ha llegado a su cupo de uso. Prueba más tarde.' : 'Demasiadas peticiones a Spotify. Espera un momento.');
   }
+  return r;
+}
+
+async function api<T>(path: string): Promise<T> {
+  const r = await request('GET', path);
   if (!r.ok) throw new Error('Error de Spotify (' + r.status + ').');
   return r.json();
+}
+
+/** Starts a track on a Spotify Connect device (our in-page player). Retries once while the device registers. */
+export async function playOnDevice(deviceId: string, uri: string, positionMs = 0): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const r = await request('PUT', '/me/player/play?device_id=' + encodeURIComponent(deviceId), { uris: [uri], position_ms: Math.max(0, Math.round(positionMs)) });
+    if (r.ok) return;
+    if (r.status === 404 && attempt < 2) {
+      await new Promise((ok) => setTimeout(ok, 800));
+      continue;
+    }
+    throw new Error(r.status === 404 ? 'Spotify no encuentra el reproductor de Chordplay. Vuelve a intentarlo.' : 'Spotify no pudo empezar la canción (' + r.status + ').');
+  }
 }
 
 export const spotify = {
@@ -243,4 +286,59 @@ export async function fetchSpotifyInfo(url: string): Promise<{ title: string; im
   } catch {
     return null;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Web Playback SDK: a real Spotify player inside the page (Premium accounts).
+
+export interface WebPlaybackState {
+  position: number;
+  duration: number;
+  paused: boolean;
+  track_window: { current_track: { uri: string; name: string } | null };
+}
+
+type SdkError = { message: string };
+
+export interface WebPlaybackPlayer {
+  connect(): Promise<boolean>;
+  disconnect(): void;
+  addListener(ev: 'ready' | 'not_ready', cb: (e: { device_id: string }) => void): boolean;
+  addListener(ev: 'player_state_changed', cb: (s: WebPlaybackState | null) => void): boolean;
+  addListener(ev: 'initialization_error' | 'authentication_error' | 'account_error' | 'playback_error', cb: (e: SdkError) => void): boolean;
+  getCurrentState(): Promise<WebPlaybackState | null>;
+  pause(): Promise<void>;
+  resume(): Promise<void>;
+  seek(ms: number): Promise<void>;
+  activateElement(): Promise<void>;
+}
+
+interface WebPlaybackNamespace {
+  Player: new (opts: { name: string; getOAuthToken: (cb: (token: string) => void) => void; volume?: number }) => WebPlaybackPlayer;
+}
+
+declare global {
+  interface Window {
+    onSpotifyWebPlaybackSDKReady?: () => void;
+    Spotify?: WebPlaybackNamespace;
+  }
+}
+
+let sdkPromise: Promise<WebPlaybackNamespace> | null = null;
+
+export function loadWebPlaybackSdk(): Promise<WebPlaybackNamespace> {
+  if (window.Spotify?.Player) return Promise.resolve(window.Spotify);
+  if (sdkPromise) return sdkPromise;
+  sdkPromise = new Promise((resolve, reject) => {
+    window.onSpotifyWebPlaybackSDKReady = () => (window.Spotify ? resolve(window.Spotify) : reject(new Error('Spotify no está disponible.')));
+    const s = document.createElement('script');
+    s.src = 'https://sdk.scdn.co/spotify-player.js';
+    s.async = true;
+    s.onerror = () => {
+      sdkPromise = null;
+      reject(new Error('No se pudo cargar el reproductor de Spotify.'));
+    };
+    document.head.appendChild(s);
+  });
+  return sdkPromise;
 }
