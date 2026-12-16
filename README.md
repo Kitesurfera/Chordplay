@@ -64,12 +64,12 @@ Vercel detecta Vite solo: el build es `npm run build` y la salida, `dist`. No ha
 
 Para **pegar enlaces** de Spotify no hace falta nada. Para ver tus canciones más escuchadas, tus «Me gusta» y buscar:
 
-1. Crea una app gratuita en <https://developer.spotify.com/dashboard>.
+1. Entra en <https://developer.spotify.com/dashboard> y crea una app («Create app»). Marca **Web API** y acepta los términos. Spotify exige que la cuenta que crea la app sea **Premium**; las cuentas que se conectan pueden ser gratuitas.
 2. En **Redirect URIs**, añade la dirección exacta de producción de Chordplay en Vercel. La propia app te la muestra con un botón para copiarla. Las URLs de vista previa cambian en cada despliegue, así que el inicio de sesión solo funciona en la de producción.
-3. Copia el **Client ID** en Chordplay → *Añadir canción → Spotify → Configurar conexión*.
-4. Mientras la app de Spotify esté en *Development mode*, añade tu correo en **User Management**.
+3. En **User Management**, añade el nombre y el correo de cada cuenta de Spotify que vaya a conectarse, también la tuya. En el plan Personal caben **5 cuentas** como máximo.
+4. Copia el **Client ID** en Chordplay → *Añadir canción → Spotify → Configurar conexión*.
 
-El inicio de sesión usa OAuth con PKCE directamente desde el navegador, sin servidor y sin secretos. Sin sesión en Spotify, el reproductor integrado solo da avances de 30 segundos.
+El inicio de sesión usa OAuth con PKCE directamente desde el navegador, sin servidor y sin secretos. La sesión dura 6 meses; después la app pide volver a conectar. Sin sesión de Spotify en el navegador, el reproductor integrado solo da avances de 30 segundos.
 
 ## Notas
 

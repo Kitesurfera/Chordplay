@@ -162,7 +162,7 @@ function YouTubePicker({ onPick, prefill }: { onPick: (s: SongSource, meta: { ti
   return (
     <div className="col">
       <div className="field">
-        <label htmlFor="yt">Enlace del vídeo de YouTube</label>
+        <label htmlFor="yt">Enlace de YouTube o YouTube Music</label>
         <input id="yt" className="input" placeholder="https://youtu.be/…  o escribe para buscar" value={text} onChange={(e) => setText(e.target.value)} inputMode="url" autoComplete="off" />
       </div>
       {vid ? (
@@ -179,7 +179,7 @@ function YouTubePicker({ onPick, prefill }: { onPick: (s: SongSource, meta: { ti
         </a>
       )}
       <p className="tiny dim">
-        Busca la canción en YouTube, toca <b>Compartir → Copiar enlace</b> y pégalo aquí. Consejo: las versiones «lyrics» o «audio» suelen dejar reproducirse dentro de la app.
+        Busca la canción en YouTube o YouTube Music, toca <b>Compartir → Copiar enlace</b> y pégalo aquí. Consejo: las versiones «lyrics» o «audio» suelen dejar reproducirse dentro de la app.
       </p>
     </div>
   );
@@ -214,10 +214,12 @@ function SpotifyPicker({ onPick }: { onPick: (s: SongSource, meta: { title: stri
     if (!q.trim()) return;
     setList('search');
     setTracks(null);
+    setErr('');
     try {
       setTracks(await spotify.search(q));
     } catch (e) {
       setErr((e as Error).message);
+      if (!isSpotifyConnected()) setConnected(false);
     }
   };
 
@@ -284,6 +286,7 @@ function SpotifyPicker({ onPick }: { onPick: (s: SongSource, meta: { title: stri
         </>
       ) : (
         <>
+          {err && <div className="notice warn">{err}</div>}
           <div className="field">
             <label htmlFor="sp">Enlace de una canción de Spotify</label>
             <input id="sp" className="input" placeholder="https://open.spotify.com/track/…" value={link} onChange={(e) => setLink(e.target.value)} inputMode="url" autoComplete="off" />
@@ -315,7 +318,8 @@ function SpotifyPicker({ onPick }: { onPick: (s: SongSource, meta: { title: stri
                     <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">
                       Spotify for Developers
                     </a>{' '}
-                    y crea una app gratuita (marca «Web API»).
+                    con tu cuenta de Spotify y crea una app («Create app»). Marca <b>Web API</b> y acepta los términos.
+                    <div className="tiny muted mt-s">Spotify exige que la cuenta que crea la app sea Premium. Las cuentas que la usen pueden ser gratuitas.</div>
                   </li>
                   <li>
                     En <b>Redirect URIs</b> añade exactamente:
@@ -326,7 +330,9 @@ function SpotifyPicker({ onPick }: { onPick: (s: SongSource, meta: { title: stri
                       </button>
                     </div>
                   </li>
-                  <li>En «User Management» añade el correo de tu cuenta de Spotify.</li>
+                  <li>
+                    En <b>User Management</b> añade el nombre y el correo de cada cuenta de Spotify que vaya a conectarse, también la tuya (máximo 5).
+                  </li>
                   <li>Copia el <b>Client ID</b> de tu app y pégalo aquí:</li>
                 </ol>
                 <input className="input" placeholder="Client ID" value={cid} onChange={(e) => setCid(e.target.value.trim())} autoComplete="off" aria-label="Client ID de Spotify" />

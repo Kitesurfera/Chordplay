@@ -136,15 +136,24 @@ async function accessToken(): Promise<string | null> {
   if (!t) return null;
   if (Date.now() < t.expiresAt) return t.access;
   const clientId = localStorage.getItem(CLIENT_KEY) ?? '';
-  if (!t.refresh || !clientId) return null;
-  const r = await fetch('https://accounts.spotify.com/api/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: t.refresh, client_id: clientId }),
-  });
-  if (!r.ok) {
+  if (!t.refresh || !clientId) {
     spotifyLogout();
     return null;
+  }
+  let r: Response;
+  try {
+    r = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: t.refresh, client_id: clientId }),
+    });
+  } catch {
+    throw new Error('No se pudo contactar con Spotify. ¿Hay conexión?');
+  }
+  if (!r.ok) {
+    // Spotify refresh tokens expire 6 months after login (400 invalid_grant): sign in again.
+    spotifyLogout();
+    throw new Error('Tu sesión de Spotify ha caducado (dura 6 meses). Vuelve a conectar.');
   }
   saveToken(await r.json());
   return readToken()?.access ?? null;
@@ -159,6 +168,10 @@ async function api<T>(path: string): Promise<T> {
     throw new Error('La sesión de Spotify ha caducado. Vuelve a conectar.');
   }
   if (r.status === 403) throw new Error('Spotify no permite este acceso. Revisa que tu cuenta esté añadida como usuaria en tu app de Spotify for Developers.');
+  if (r.status === 429) {
+    const j = await r.json().catch(() => null);
+    throw new Error(j?.error?.reason === 'QUOTA_EXCEEDED' ? 'Tu app de Spotify ha llegado a su cupo de uso. Prueba más tarde.' : 'Demasiadas peticiones a Spotify. Espera un momento.');
+  }
   if (!r.ok) throw new Error('Error de Spotify (' + r.status + ').');
   return r.json();
 }
@@ -172,7 +185,7 @@ export const spotify = {
       const seen = new Set<string>();
       return r.items.map((i) => i.track).filter((t) => (seen.has(t.id) ? false : (seen.add(t.id), true)));
     }),
-  search: (q: string) => api<{ tracks: { items: SpotifyTrack[] } }>('/search?type=track&limit=20&q=' + encodeURIComponent(q)).then((r) => r.tracks.items),
+  search: (q: string) => api<{ tracks: { items: SpotifyTrack[] } }>('/search?type=track&limit=10&q=' + encodeURIComponent(q)).then((r) => r.tracks.items),
 };
 
 export const trackImage = (t: SpotifyTrack) => t.album.images.slice().sort((a, b) => a.width - b.width).find((i) => i.width >= 200)?.url ?? t.album.images[0]?.url;
