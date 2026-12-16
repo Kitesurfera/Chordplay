@@ -83,7 +83,7 @@ El cupo gratuito da para unas 100 búsquedas distintas al día. Las búsquedas r
 
 Para **pegar enlaces** de Spotify no hace falta nada. Para buscar en Spotify, ver tus favoritas y, con **Premium**, escuchar la canción completa dentro de Chordplay:
 
-1. Entra en <https://developer.spotify.com/dashboard> y crea una app («Create app»). Marca **Web API** y **Web Playback SDK** y acepta los términos. Spotify exige que la cuenta que crea la app sea **Premium**.
+1. Entra en <https://developer.spotify.com/dashboard> y crea una app («Create app»): ponle un nombre y una descripción y acepta los términos. Si el formulario pregunta qué APIs vas a usar, marca **Web API** y **Web Playback SDK**; si no lo pregunta, no hace falta nada más. Spotify exige que la cuenta que crea la app sea **Premium**.
 2. En **Redirect URIs**, añade la dirección exacta de producción de Chordplay en Vercel, con la barra final (por ejemplo `https://tu-proyecto.vercel.app/`). Las URLs de vista previa cambian en cada despliegue, así que el inicio de sesión solo funciona en la de producción.
 3. En **User Management**, añade el nombre y el correo de cada cuenta de Spotify que vaya a conectarse, también la tuya. En el plan Personal caben **5 cuentas** como máximo.
 4. Guarda el **Client ID** en Vercel como `VITE_SPOTIFY_CLIENT_ID` y vuelve a desplegar. Desde ese momento, en la app basta con tocar **Conectar con Spotify**.

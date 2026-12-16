@@ -428,7 +428,7 @@ function SpotifySetup({ returnHash }: { returnHash: string }) {
           <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">
             Spotify for Developers
           </a>{' '}
-          con tu cuenta de Spotify y crea una app («Create app»). Marca <b>Web API</b> y <b>Web Playback SDK</b> y acepta los términos.
+          con tu cuenta de Spotify y crea una app («Create app»): ponle un nombre y una descripción y acepta los términos. Si te pregunta qué APIs vas a usar, marca <b>Web API</b> y <b>Web Playback SDK</b>.
           <div className="tiny muted mt-s">Spotify exige que la cuenta que crea la app sea Premium.</div>
         </li>
         <li>
