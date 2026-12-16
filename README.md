@@ -31,7 +31,8 @@ Funciona en el navegador del móvil y se puede instalar como app (PWA). No neces
 **Tu música (Spotify / YouTube)**
 - Busca la canción dentro de la app (YouTube y Spotify) o pega un enlace de YouTube, YouTube Music o Spotify.
 - Los vídeos de YouTube suenan enteros en la app. Con Spotify Premium, la canción de Spotify también suena entera dentro de la app.
-- Mientras suena, la app **detecta los acordes con el micrófono** y los coloca en una línea de tiempo sincronizada. También puedes añadirlos a mano o pegar una hoja de acordes de cualquier web.
+- Al elegir una canción, la app **busca sus acordes en internet en segundo plano** (por su ID de Spotify; los vídeos de YouTube se emparejan con Spotify si lo tienes conectado). Si los encuentra, rellena la hoja de acordes por secciones, sin letra.
+- Mientras suena, la app **detecta los acordes con el micrófono** y los coloca en una línea de tiempo sincronizada. Si conoce los acordes de la canción, escucha solo esos y en el orden en que suelen sonar (*escucha guiada*), y avisa si la grabación está en otro tono (cejilla). También puedes añadirlos a mano o pegar una hoja de acordes de cualquier web.
 - Puedes ralentizar los vídeos de YouTube (0,5× y 0,75×).
 
 **Práctica**
@@ -95,8 +96,10 @@ El inicio de sesión usa OAuth con PKCE directamente desde el navegador, sin ser
 ## Notas
 
 - **Contenido**: las canciones incluidas son de dominio público o tradicionales. Los vídeos de las lecciones son de sus autores en YouTube y se cargan desde `youtube-nocookie.com` solo al tocarlos.
+- **Acordes de internet**: vienen de [Chordonomicon](https://huggingface.co/datasets/ailsntua/Chordonomicon) (unas 680.000 progresiones con secciones e ID de Spotify, licencia CC BY-NC 4.0), consultado a través de la API pública de Hugging Face. Solo contiene acordes, no letras, así que no se copia contenido con derechos de autor. La licencia no permite uso comercial: si Chordplay pasa a ser de pago, habría que cambiar de fuente. No se usan webs de acordes como Ultimate Guitar o Cifra Club porque sus condiciones prohíben extraer datos y sus hojas incluyen letras.
 - **Privacidad**: el audio del micrófono se analiza en el dispositivo y nunca se envía a ningún sitio.
 - **Tecnología**: React 19, TypeScript, Vite, Zustand, Web Audio API.
   - Detección de tono con YIN.
   - Reconocimiento de acordes con cromagrama y plantillas armónicas.
+  - En el Estudio, un modelo oculto de Márkov que sigue la afinación de la grabación, usa la nota del bajo, estima la tonalidad y, si conoce la canción, sus acordes y transiciones.
   - Síntesis de cuerda pulsada con Karplus-Strong.

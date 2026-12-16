@@ -88,6 +88,12 @@ export function transformSheet(lines: SheetLine[], transpose: number, simplified
   });
 }
 
+/** Transposes every [chord] of a ChordPro text by n semitones. */
+export function transposeSheetText(text: string, n: number): string {
+  if (!n) return text;
+  return text.replace(/\[([^\]]+)\]/g, (m, c: string) => (parseChord(c.trim()) ? `[${transposeChord(c.trim(), n)}]` : m));
+}
+
 export function uniqueChords(lines: SheetLine[]): string[] {
   const out: string[] = [];
   for (const l of lines) if (l.kind === 'lyric') for (const s of l.segments) if (s.chord && parseChord(s.chord) && !out.includes(s.chord)) out.push(s.chord);

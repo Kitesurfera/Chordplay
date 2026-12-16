@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { computeChroma, type Chroma } from './chroma';
+import { extractFeatures, type ChordListener, type Features } from './listen';
 import { mic, useFrame } from './mic';
 import { useApp } from './store';
 import { getShapes, getTuning, shapeDifficulty, type InstrumentId } from './instruments';
@@ -20,6 +21,23 @@ export function useChromaFrames(active: boolean, cb: (chroma: Chroma, energy: nu
     rms = Math.sqrt(rms / (time.length / 2));
     const { chroma, energy } = computeChroma(spec, mic.sampleRate, mic.fftSize, a4);
     cb(chroma, energy, rms);
+  }, active);
+}
+
+/** Feeds the Studio's listening engine: features every `interval` ms, tuned to the recording. */
+export function useListenFrames(active: boolean, listener: { current: ChordListener | null }, cb: (f: Features) => void, interval = 100) {
+  const last = useRef(0);
+  useFrame((t) => {
+    if (t - last.current < interval) return;
+    last.current = t;
+    const l = listener.current;
+    const spec = mic.readSpectrum();
+    const time = mic.readTime();
+    if (!l || !spec || !time) return;
+    const tune = { c: 0, s: 0, w: 0 };
+    const f = extractFeatures(spec, time, mic.sampleRate, mic.fftSize, l.a4(), tune);
+    if (f.rms >= 0.004 && f.energy >= 0.8) l.updateTuning(tune); // tuning from music, not from silence
+    cb(f);
   }, active);
 }
 

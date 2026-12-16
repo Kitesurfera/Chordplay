@@ -8,20 +8,28 @@ export type Chroma = Float32Array; // 12 bins, normalized (L2)
  * Only spectral peaks well above the local noise floor are counted,
  * weighted by how close they sit to an equal-tempered pitch.
  */
-export function computeChroma(spectrumDb: Float32Array, sampleRate: number, fftSize: number, a4 = 440, minHz = 75, maxHz = 2100): { chroma: Chroma; energy: number } {
+export interface TuningSums {
+  c: number;
+  s: number;
+  w: number;
+}
+
+export function computeChroma(spectrumDb: Float32Array, sampleRate: number, fftSize: number, a4 = 440, minHz = 75, maxHz = 2100, tune?: TuningSums): { chroma: Chroma; energy: number } {
   const chroma = new Float32Array(12);
   const binHz = sampleRate / fftSize;
   const kMin = Math.max(2, Math.floor(minHz / binHz));
   const kMax = Math.min(spectrumDb.length - 2, Math.ceil(maxHz / binHz));
   // Noise floor: median dB in range.
   const vals: number[] = [];
-  for (let k = kMin; k <= kMax; k += 4) vals.push(spectrumDb[k]);
+  for (let k = kMin; k <= kMax; k += 4) if (Number.isFinite(spectrumDb[k])) vals.push(spectrumDb[k]);
   vals.sort((a, b) => a - b);
   const floor = vals[Math.floor(vals.length * 0.5)] ?? -100;
   let energy = 0;
+  // Digital silence (e.g. the first frames after the mic opens) reads as -Infinity dB.
+  if (!vals.length) return { chroma, energy };
   for (let k = kMin; k <= kMax; k++) {
     const db = spectrumDb[k];
-    if (db < floor + 18) continue;
+    if (!(db >= floor + 18) || !Number.isFinite(spectrumDb[k - 1]) || !Number.isFinite(spectrumDb[k + 1])) continue;
     if (db < spectrumDb[k - 1] || db < spectrumDb[k + 1]) continue; // local maximum only
     // Quadratic peak interpolation for a better frequency estimate.
     const a = spectrumDb[k - 1];
@@ -34,6 +42,14 @@ export function computeChroma(spectrumDb: Float32Array, sampleRate: number, fftS
     const dev = Math.abs(midi - nearest); // 0..0.5 semitone
     const w = Math.exp(-(dev * dev) / (2 * 0.18 * 0.18));
     const mag = Math.pow(10, (db - floor) / 20);
+    if (tune) {
+      // Circular statistics of how far peaks sit from the grid (estimates the recording's tuning).
+      const ang = 2 * Math.PI * (midi - nearest);
+      const tw = Math.sqrt(mag);
+      tune.c += tw * Math.cos(ang);
+      tune.s += tw * Math.sin(ang);
+      tune.w += tw;
+    }
     // Slightly de-emphasize very high partials.
     const hiCut = f > 1000 ? 0.6 : 1;
     const v = Math.sqrt(mag) * w * hiCut;

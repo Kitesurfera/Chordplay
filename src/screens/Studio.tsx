@@ -9,17 +9,20 @@ import { SongPlayer } from './SongView';
 import { songById } from '../data/songs';
 import { useApp, toast, type UserSong, type TimedChord, type SongSource } from '../lib/store';
 import { go, useRoute } from '../lib/router';
-import { useChromaFrames, useInstrument, usePracticeClock, useWakeLock } from '../lib/hooks';
+import { useInstrument, useListenFrames, usePracticeClock, useWakeLock } from '../lib/hooks';
 import { useFrame, useMic } from '../lib/mic';
-import { ChromaAverager, rankChords, vocabulary } from '../lib/chroma';
-import { chordSymbol, displayChord, parseChord, QUALITIES } from '../lib/music';
-import { parseSheet, timelineToSheet, toChordPro, uniqueChords } from '../lib/chordpro';
+import { ChordListener, type KeyGuess, type ListenMode } from '../lib/listen';
+import { canLookup, CHART_CREDIT, chartChords, chartSequence, chartToSheet, findChart, transposeChart } from '../lib/chordlookup';
+import { chordSymbol, displayChord, parseChord, pcName, QUALITIES, type Notation } from '../lib/music';
+import { parseSheet, timelineToSheet, toChordPro, transposeSheetText, uniqueChords } from '../lib/chordpro';
 import { fetchYouTubeInfo, parseYouTubeId, splitVideoTitle, ytSearchUrl, ytThumb } from '../lib/youtube';
 import { BUILT_IN_CLIENT_ID, fetchSpotifyInfo, isSpotifyConnected, parseSpotifyLink, redirectUri, spotify, spotifyLogout, startSpotifyLogin, trackImage, type SpotifyTrack } from '../lib/spotify';
 
 function emptySong(): UserSong {
   return { id: 'u' + Date.now().toString(36), title: '', artist: '', source: { type: 'none' }, sheet: '', timeline: [], createdAt: Date.now() };
 }
+
+const keyName = (k: KeyGuess, notation: Notation) => `${pcName(k.tonic, notation, k.minor ? [3, 10].includes(k.tonic) : [1, 3, 8, 10].includes(k.tonic))} ${k.minor ? 'menor' : 'mayor'}`;
 
 const fmt = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
@@ -47,6 +50,38 @@ export function StudioScreen({ id }: { id: string }) {
     setSong((s) => ({ ...s, ...p }));
     setDirty(true);
   };
+
+  // Quietly look the song's chords up on the internet once it has a title or a Spotify track.
+  const [lookup, setLookup] = useState<'idle' | 'busy' | 'done'>('idle');
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (picking) return;
+    const spotifyUri = song.source.type === 'spotify' ? song.source.uri : undefined;
+    const input = { title: song.title, artist: song.artist, spotifyUri };
+    const key = [spotifyUri ?? '', song.title.trim().toLowerCase(), song.artist.trim().toLowerCase()].join('|');
+    if (song.chart || song.chartTried === key || !canLookup(input)) return;
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      setLookup('busy');
+      findChart(input)
+        .then((chart) => {
+          if (!alive) return;
+          setSong((s) => ({ ...s, chartTried: key, chart: chart ?? undefined, sheet: s.sheet.trim() || !chart ? s.sheet : chartToSheet(chart) }));
+          if (chart) setDirty(true);
+          setLookup('done');
+        })
+        .catch(() => {
+          // Offline, or the chord database is waking up: try again a little later (twice at most).
+          if (!alive) return;
+          setLookup('idle');
+          if (retry < 2) window.setTimeout(() => setRetry((r) => r + 1), 15000);
+        });
+    }, 900);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [picking, song.source, song.title, song.artist, song.chart, song.chartTried, retry]);
 
   const save = (quiet = false) => {
     const s = { ...song, title: song.title.trim() || 'Mi canción' };
@@ -104,7 +139,7 @@ export function StudioScreen({ id }: { id: string }) {
           </button>
         }
       />
-      <StudioBody song={song} update={update} onChangeSource={() => setPicking(true)} onConnectSpotify={connect} />
+      <StudioBody song={song} update={update} lookingUp={lookup === 'busy'} onChangeSource={() => setPicking(true)} onConnectSpotify={connect} />
       <div className="row mt-l">
         <button className="btn grow" onClick={() => save()} disabled={!dirty}>
           <Icon name="check" size={18} /> {dirty ? 'Guardar' : 'Guardada'}
@@ -463,7 +498,14 @@ function SpotifySetup({ returnHash }: { returnHash: string }) {
 
 // ---------------------------------------------------------------------------
 
-function StudioBody({ song, update, onChangeSource, onConnectSpotify }: { song: UserSong; update: (p: Partial<UserSong>) => void; onChangeSource: () => void; onConnectSpotify: () => void }) {
+interface ListenInfo {
+  mode: ListenMode;
+  offset: number;
+  key: KeyGuess | null;
+  next: string | null;
+}
+
+function StudioBody({ song, update, lookingUp, onChangeSource, onConnectSpotify }: { song: UserSong; update: (p: Partial<UserSong>) => void; lookingUp: boolean; onChangeSource: () => void; onConnectSpotify: () => void }) {
   const { inst, tuning, notation, leftHanded, shapeFor } = useInstrument();
   const [api, setApi] = useState<MediaApi | null>(null);
   const [now, setNow] = useState(0);
@@ -476,9 +518,9 @@ function StudioBody({ song, update, onChangeSource, onConnectSpotify }: { song: 
   const [pasting, setPasting] = useState(!song.sheet && song.source.type === 'none');
   const [pasteText, setPasteText] = useState('');
   const { status, start, error, active, stop } = useMic();
-  const averager = useRef(new ChromaAverager(0.3));
-  const det = useRef({ cand: '', n: 0, last: '' });
-  const vocab = useMemo(() => vocabulary(sevenths), [sevenths]);
+  const listener = useRef<ChordListener | null>(null);
+  const [info, setInfo] = useState<ListenInfo | null>(null);
+  const known = useMemo(() => (song.chart ? chartChords(song.chart) : []), [song.chart]);
   const lastPoll = useRef(0);
   const timelineRef = useRef(song.timeline);
   timelineRef.current = song.timeline;
@@ -489,29 +531,17 @@ function StudioBody({ song, update, onChangeSource, onConnectSpotify }: { song: 
     setNow(api.time());
   }, !!api);
 
-  // Chord transcription.
-  useChromaFrames(
+  // Chord transcription: the listening engine follows the recording through the mic.
+  useListenFrames(
     detecting && active && !!api,
-    (chroma, energy, rms) => {
-      if (!api?.playing()) return;
-      if (rms < 0.005 || energy < 0.8) {
-        det.current.n = 0;
-        return;
-      }
-      const avg = averager.current.push(chroma);
-      const r = rankChords(avg, vocab);
-      if (r[0].score < 0.7 || r[0].score - r[1].score < 0.012) return;
-      const d = det.current;
-      if (r[0].chord === d.cand) d.n++;
-      else {
-        d.cand = r[0].chord;
-        d.n = 1;
-      }
-      if (d.n === 4 && d.cand !== d.last) {
-        d.last = d.cand;
-        const t = Math.max(0, api.time() - 0.45);
-        update({ timeline: insertChord(timelineRef.current, t, d.cand) });
-      }
+    listener,
+    (f) => {
+      const l = listener.current;
+      if (!l || !api?.playing()) return;
+      const change = l.push(f, api.time());
+      if (change) update({ timeline: insertChord(timelineRef.current, change.t, change.chord) });
+      const next = { mode: l.mode, offset: l.offset, key: l.key, next: l.predictNext() };
+      setInfo((p) => (p && p.mode === next.mode && p.offset === next.offset && p.next === next.next && p.key?.tonic === next.key?.tonic && p.key?.minor === next.key?.minor ? p : next));
     },
     100,
   );
@@ -530,8 +560,8 @@ function StudioBody({ song, update, onChangeSource, onConnectSpotify }: { song: 
       api?.pause();
       return;
     }
-    averager.current.reset();
-    det.current = { cand: '', n: 0, last: timeline[findIndexAt(timeline, api?.time() ?? 0)]?.chord ?? '' };
+    listener.current = new ChordListener({ sevenths, chart: song.chart ? chartSequence(song.chart) : undefined });
+    setInfo(null);
     setDetecting(true);
   };
 
@@ -542,6 +572,25 @@ function StudioBody({ song, update, onChangeSource, onConnectSpotify }: { song: 
   };
 
   const chordsUsed = useMemo(() => [...new Set(timeline.map((t) => t.chord))], [timeline]);
+  const [adjusted, setAdjusted] = useState(0);
+  const semis = info && info.mode === 'chart' && info.offset !== adjusted ? (info.offset > 6 ? info.offset - 12 : info.offset) : 0;
+  const listenText = !info
+    ? 'Ajustándome a la grabación…'
+    : info.mode === 'checking'
+      ? 'Comprobando el tono de la grabación…'
+      : info.mode === 'chart'
+        ? 'Escucha guiada por los acordes de la canción'
+        : known.length
+          ? 'Los acordes encontrados no encajan con esta grabación: escucho sin ellos'
+          : info.key
+            ? `Tonalidad: ${keyName(info.key, notation)}`
+            : 'Escucha libre';
+  const adjustSheet = () => {
+    if (!info) return;
+    update({ sheet: transposeSheetText(song.sheet, info.offset), chart: song.chart ? transposeChart(song.chart, info.offset) : undefined });
+    setAdjusted(info.offset);
+    toast('Hoja ajustada al tono de la grabación');
+  };
   const sheetChords = useMemo(() => uniqueChords(parseSheet(song.sheet).lines), [song.sheet]);
 
   return (
@@ -610,6 +659,11 @@ function StudioBody({ song, update, onChangeSource, onConnectSpotify }: { song: 
                     <div key={cur?.chord + String(curIdx)} className="pop" style={{ fontSize: 54, fontWeight: 850, lineHeight: 1 }}>
                       {cur ? displayChord(cur.chord, notation) : '—'}
                     </div>
+                    {!next && detecting && info?.next && (
+                      <div className="small muted mt-s">
+                        Suele venir: <b style={{ color: 'var(--text)' }}>{displayChord(info.next, notation)}</b>
+                      </div>
+                    )}
                     {next && (
                       <>
                         <div className="small muted mt-s">
@@ -636,10 +690,21 @@ function StudioBody({ song, update, onChangeSource, onConnectSpotify }: { song: 
                       <div className="tiny muted">Reproduce la canción y el micro anotará los acordes en el momento exacto.</div>
                     </div>
                   </div>
-                  <label className="row between mt small" style={{ fontWeight: 700 }}>
-                    Detectar también séptimas (7, m7)
-                    <Switch on={sevenths} onChange={setSevenths} label="Detectar séptimas" />
-                  </label>
+                  {known.length > 0 ? (
+                    <div className="notice mt">
+                      <Icon name="sparkles" size={18} />
+                      <span>
+                        <b>Escucha guiada:</b> ya conozco los acordes de esta canción ({known.slice(0, 6).map((c) => displayChord(c, notation)).join(' · ')}
+                        {known.length > 6 ? '…' : ''}). El micro los reconocerá mejor y antes.
+                      </span>
+                    </div>
+                  ) : (
+                    <label className="row between mt small" style={{ fontWeight: 700 }}>
+                      Detectar también séptimas (7, m7)
+                      <Switch on={sevenths} onChange={setSevenths} label="Detectar séptimas" />
+                    </label>
+                  )}
+                  {lookingUp && <p className="tiny dim mt-s">Buscando los acordes de la canción…</p>}
                   {status === 'denied' || status === 'error' || status === 'unsupported' ? (
                     <MicPrompt status={status} error={error} onStart={startDetect} compact />
                   ) : (
@@ -656,7 +721,7 @@ function StudioBody({ song, update, onChangeSource, onConnectSpotify }: { song: 
                   </div>
                   <div className="grow">
                     <div className="title-s">{detecting ? 'Escuchando la canción…' : 'Micrófono listo'}</div>
-                    <div className="tiny muted">{detecting ? `${timeline.length} cambios de acorde anotados` : 'Pulsa detectar para empezar'}</div>
+                    <div className="tiny muted">{detecting ? `${timeline.length} cambios de acorde anotados · ${listenText}` : 'Pulsa detectar para empezar'}</div>
                   </div>
                   {detecting ? (
                     <button className="btn small" onClick={stopDetect}>
@@ -667,6 +732,24 @@ function StudioBody({ song, update, onChangeSource, onConnectSpotify }: { song: 
                       Detectar
                     </button>
                   )}
+                </div>
+              )}
+
+              {semis !== 0 && (
+                <div className="notice">
+                  <Icon name="info" size={18} />
+                  <div className="grow">
+                    La grabación suena {Math.abs(semis)} {Math.abs(semis) === 1 ? 'semitono' : 'semitonos'} más {semis > 0 ? 'aguda' : 'grave'} que los acordes encontrados
+                    {semis > 0 && semis <= 7 ? `: pon la cejilla en el traste ${semis} y toca las posturas de la hoja, o ajusta la hoja al tono real.` : '. Puedes ajustar la hoja al tono real.'}
+                    {song.sheet && (
+                      <div className="mt-s">
+                        <button className="chip" onClick={adjustSheet}>
+                          Ajustar la hoja ({semis > 0 ? '+' : ''}
+                          {semis})
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -748,7 +831,14 @@ function StudioBody({ song, update, onChangeSource, onConnectSpotify }: { song: 
             <div className="col">
               <div className="field">
                 <label htmlFor="paste">Pega la letra con acordes</label>
-                <textarea id="paste" className="input" value={pasteText || song.sheet} onChange={(e) => setPasteText(e.target.value)} placeholder={'Am        C\nHola, esta es mi canción\nG         F\ncon los acordes encima'} />
+                <textarea
+                  id="paste"
+                  className="input"
+                  value={pasteText || song.sheet}
+                  onChange={(e) => {
+                    setPasteText(e.target.value);
+                    setPasting(true); // a sheet found in the background must not replace what is being typed
+                  }} placeholder={'Am        C\nHola, esta es mi canción\nG         F\ncon los acordes encima'} />
               </div>
               <p className="tiny dim">Acepta acordes encima de la letra (como en la mayoría de webs) o el formato [Am]letra. Las secciones como «Estribillo:» se detectan solas.</p>
               <div className="row">
@@ -757,6 +847,7 @@ function StudioBody({ song, update, onChangeSource, onConnectSpotify }: { song: 
                   disabled={!(pasteText || song.sheet).trim()}
                   onClick={() => {
                     update({ sheet: toChordPro(pasteText || song.sheet) });
+                    setPasteText('');
                     setPasting(false);
                   }}
                 >
@@ -782,6 +873,15 @@ function StudioBody({ song, update, onChangeSource, onConnectSpotify }: { song: 
                 </button>
               </div>
               <SongPlayer key={song.sheet + inst} sheetText={song.sheet} title={song.title} artist={song.artist} bpm={song.bpm} compactHeader />
+              {song.chart && (
+                <p className="tiny dim">
+                  Acordes encontrados en{' '}
+                  <a href={CHART_CREDIT.url} target="_blank" rel="noreferrer">
+                    {CHART_CREDIT.name}
+                  </a>{' '}
+                  ({CHART_CREDIT.license}), sin letra. Pueden tener algún fallo: edítalos si algo no cuadra.
+                </p>
+              )}
             </>
           )}
         </>

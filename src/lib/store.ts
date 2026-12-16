@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { InstrumentId } from './instruments';
 import type { Notation } from './music';
+import type { SongChart } from './chordlookup';
 import { ACHIEVEMENTS } from '../data/achievements';
 
 export type SkillLevel = 'first' | 'beginner' | 'casual' | 'intermediate';
@@ -27,6 +28,10 @@ export interface UserSong {
   timeline: TimedChord[];
   bpm?: number;
   createdAt: number;
+  /** Chords found on the internet for this song (chords only, no lyrics). */
+  chart?: SongChart;
+  /** What the last lookup searched for, so it is not repeated. */
+  chartTried?: string;
 }
 
 export interface DayStat {
