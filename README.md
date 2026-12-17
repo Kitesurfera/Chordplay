@@ -8,6 +8,7 @@ Funciona en el navegador del móvil y se puede instalar como app (PWA). No neces
 
 **Aprender**
 - Dos cursos (guitarra y ukelele) con un camino de lecciones por unidades. Cada lección combina un vídeo de YouTube, una explicación con diagrama y una práctica.
+- **Ruta según tus gustos**: al empezar, la app pregunta qué música te gusta (pop, latino, pop español, rock, rock en español, rumba, cantautores, folk e indie, clásicos, infantil). Las lecciones de canción eligen, para cada alumno, la canción de sus estilos que mejor encaja con los acordes que ya ha aprendido, con la cejilla que la hace más fácil. Se puede cambiar por otra antes de tocarla, y los gustos se cambian en *Perfil*.
 - Las prácticas escuchan por el micrófono. Comprueban el acorde cuerda a cuerda, los cambios de acorde, el rasgueo con metrónomo y las progresiones.
 - Todo funciona también sin micrófono: siempre hay un botón para marcar el ejercicio a mano.
 
@@ -24,7 +25,8 @@ Funciona en el navegador del móvil y se puede instalar como app (PWA). No neces
 - Tonos de referencia sintetizados.
 
 **Canciones**
-- Cancionero de 21 canciones de dominio público o tradicionales.
+- Cancionero de unas 200 canciones: 177 éxitos conocidos (solo acordes, por secciones, con la original para escuchar en Spotify) y 21 canciones tradicionales con letra.
+- Filtros por estilo y una lista *Para ti*, con primero las que ya puedes tocar.
 - *Smart scroll* con acompañamiento y metrónomo, o el modo *Sigue mi ritmo*, que avanza cuando el micro reconoce el acorde.
 - Opciones de cada canción: simplificar, transponer y cejilla (con sugerencia automática cuando evita acordes con cejilla).
 
@@ -32,7 +34,7 @@ Funciona en el navegador del móvil y se puede instalar como app (PWA). No neces
 - Busca la canción dentro de la app (YouTube y Spotify) o pega un enlace de YouTube, YouTube Music o Spotify.
 - Los vídeos de YouTube suenan enteros en la app. Con Spotify Premium, la canción de Spotify también suena entera dentro de la app.
 - Al elegir una canción, la app **busca sus acordes en internet en segundo plano** (por su ID de Spotify; los vídeos de YouTube se emparejan con Spotify si lo tienes conectado). Si los encuentra, rellena la hoja de acordes por secciones, sin letra.
-- Mientras suena, la app **detecta los acordes con el micrófono** y los coloca en una línea de tiempo sincronizada. Si conoce los acordes de la canción, escucha solo esos y en el orden en que suelen sonar (*escucha guiada*), y avisa si la grabación está en otro tono (cejilla). También puedes añadirlos a mano o pegar una hoja de acordes de cualquier web.
+- Mientras suena, la app **detecta los acordes con el micrófono** (beta) y los coloca en una línea de tiempo sincronizada. Funciona bien con una guitarra o un ukelele solos; con voz, batería y otros instrumentos falla a menudo, por eso la ruta de aprendizaje usa canciones preestablecidas. Si conoce los acordes de la canción, escucha solo esos y en el orden en que suelen sonar (*escucha guiada*), y avisa si la grabación está en otro tono (cejilla). También puedes añadirlos a mano o pegar una hoja de acordes de cualquier web.
 - Puedes ralentizar los vídeos de YouTube (0,5× y 0,75×).
 
 **Práctica**
@@ -95,7 +97,7 @@ El inicio de sesión usa OAuth con PKCE directamente desde el navegador, sin ser
 
 ## Notas
 
-- **Contenido**: las canciones incluidas son de dominio público o tradicionales. Los vídeos de las lecciones son de sus autores en YouTube y se cargan desde `youtube-nocookie.com` solo al tocarlos.
+- **Contenido**: las canciones con letra son de dominio público o tradicionales. Las del catálogo (`src/data/catalog.ts`) solo guardan acordes y nombres de sección, sin letra; se generan con `python3 scripts/build_catalog.py` a partir de la lista `scripts/catalog-songs.json` (título, artista, estilos, ID de Spotify y tempo). El script descarga los acordes de Chordonomicon, quita las secciones repetidas y acorta los bucles largos. Los acordes los transcribe la comunidad: pueden estar pensados con cejilla o variar algo respecto a la grabación, y el tempo es aproximado. Los vídeos de las lecciones son de sus autores en YouTube y se cargan desde `youtube-nocookie.com` solo al tocarlos.
 - **Acordes de internet**: vienen de [Chordonomicon](https://huggingface.co/datasets/ailsntua/Chordonomicon) (unas 680.000 progresiones con secciones e ID de Spotify, licencia CC BY-NC 4.0), consultado a través de la API pública de Hugging Face. Solo contiene acordes, no letras, así que no se copia contenido con derechos de autor. La licencia no permite uso comercial: si Chordplay pasa a ser de pago, habría que cambiar de fuente. No se usan webs de acordes como Ultimate Guitar o Cifra Club porque sus condiciones prohíben extraer datos y sus hojas incluyen letras.
 - **Privacidad**: el audio del micrófono se analiza en el dispositivo y nunca se envía a ningún sitio.
 - **Tecnología**: React 19, TypeScript, Vite, Zustand, Web Audio API.

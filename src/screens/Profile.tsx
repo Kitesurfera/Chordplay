@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { Modal, Ring, Seg, Sheet, Switch } from '../components/ui';
 import { InstrumentArt } from '../components/Art';
+import { TasteChips, TastesSheet } from '../components/TastePicker';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { allLessons } from '../data/lessons';
 import { INSTRUMENTS, type InstrumentId } from '../lib/instruments';
@@ -24,6 +25,7 @@ export function ProfileScreen() {
   const [settings, setSettings] = useState(false);
   const [badge, setBadge] = useState<string | null>(null);
   const [nameEdit, setNameEdit] = useState(false);
+  const [tastesEdit, setTastesEdit] = useState(false);
 
   const last14 = useMemo(() => {
     const out: { key: string; label: string; min: number; xp: number; today: boolean }[] = [];
@@ -134,6 +136,16 @@ export function ProfileScreen() {
         })}
       </div>
 
+      <div className="card">
+        <div className="row between">
+          <div className="title-s">Tu música</div>
+          <button className="link-btn" onClick={() => setTastesEdit(true)}>
+            {s.tastes.length ? 'Cambiar' : 'Elegir'}
+          </button>
+        </div>
+        <div className="mt-s">{s.tastes.length ? <TasteChips tastes={s.tastes} /> : <span className="small muted">Dinos qué te gusta y tu ruta tendrá canciones de tu estilo.</span>}</div>
+      </div>
+
       {s.chordsMastered.length > 0 && (
         <div className="card">
           <div className="title-s">Acordes dominados</div>
@@ -199,6 +211,7 @@ export function ProfileScreen() {
       </Modal>
 
       <NameModal open={nameEdit} onClose={() => setNameEdit(false)} />
+      <TastesSheet open={tastesEdit} onClose={() => setTastesEdit(false)} />
       <SettingsSheet open={settings} onClose={() => setSettings(false)} />
     </div>
   );

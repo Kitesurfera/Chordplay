@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { InstrumentArt, LevelArt } from '../components/Art';
 import { Icon } from '../components/Icon';
+import { TastePicker } from '../components/TastePicker';
+import type { TasteId } from '../data/tastes';
 import { useApp, type SkillLevel } from '../lib/store';
 import type { InstrumentId } from '../lib/instruments';
 import { strum, unlockAudio, sfx } from '../lib/audio';
@@ -22,6 +24,8 @@ const GOALS = [
   { min: 20, label: 'Intensa', desc: '20 min al día' },
 ];
 
+const STEPS = 4;
+
 export function Onboarding() {
   const patch = useApp((s) => s.patch);
   const [step, setStep] = useState(0);
@@ -30,6 +34,7 @@ export function Onboarding() {
   const [goal, setGoal] = useState(10);
   const [name, setName] = useState('');
   const [notation, setNotation] = useState<Notation>('latin');
+  const [tastes, setTastes] = useState<TasteId[]>([]);
 
   const pickInstrument = async (i: InstrumentId) => {
     setInst(i);
@@ -41,7 +46,7 @@ export function Onboarding() {
     await unlockAudio();
     sfx.fanfare();
     confetti({ count: 150 });
-    patch({ onboarded: true, instrument: inst, skill, dailyGoal: goal, name: name.trim(), notation });
+    patch({ onboarded: true, instrument: inst, skill, dailyGoal: goal, name: name.trim(), notation, tastes });
     go('/learn', true);
   };
 
@@ -84,16 +89,16 @@ export function Onboarding() {
           <Icon name="back" />
         </button>
         <div className="grow bar" style={{ height: 6 }}>
-          <i style={{ width: `${(step / 3) * 100}%` }} />
+          <i style={{ width: `${(step / STEPS) * 100}%` }} />
         </div>
         <span className="tiny muted" style={{ fontWeight: 800, width: 44, textAlign: 'right' }}>
-          {step}/3
+          {step}/{STEPS}
         </span>
       </div>
 
       {step === 1 && (
         <>
-          <div className="eyebrow mt">Paso 1 de 3</div>
+          <div className="eyebrow mt">Paso 1 de {STEPS}</div>
           <h1 className="title-l mt-s">
             ¿Qué quieres
             <br />
@@ -122,7 +127,7 @@ export function Onboarding() {
 
       {step === 2 && (
         <>
-          <div className="eyebrow mt">Paso 2 de 3</div>
+          <div className="eyebrow mt">Paso 2 de {STEPS}</div>
           <h1 className="title-l mt-s">
             Elige tu
             <br />
@@ -151,7 +156,22 @@ export function Onboarding() {
 
       {step === 3 && (
         <>
-          <div className="eyebrow mt">Paso 3 de 3</div>
+          <div className="eyebrow mt">Paso 3 de {STEPS}</div>
+          <h1 className="title-l mt-s">
+            ¿Qué música
+            <br />
+            <span className="grad-text">te gusta?</span>
+          </h1>
+          <p className="small muted mt-s">Elegimos las canciones de tu ruta entre tus estilos. Marca primero el que más te guste.</p>
+          <div className="mt">
+            <TastePicker value={tastes} onChange={setTastes} />
+          </div>
+        </>
+      )}
+
+      {step === 4 && (
+        <>
+          <div className="eyebrow mt">Paso 4 de {STEPS}</div>
           <h1 className="title-l mt-s">
             Tu meta
             <br />
@@ -191,8 +211,8 @@ export function Onboarding() {
       )}
 
       <div className="grow" style={{ minHeight: 24 }} />
-      <button className="btn block mt-l" onClick={() => (step < 3 ? setStep(step + 1) : finish())}>
-        {step < 3 ? 'Continuar' : '¡A tocar!'} <Icon name="next" size={20} />
+      <button className="btn block mt-l" disabled={step === 3 && !tastes.length} onClick={() => (step < STEPS ? setStep(step + 1) : finish())}>
+        {step === 3 && !tastes.length ? 'Elige al menos un estilo' : step < STEPS ? 'Continuar' : '¡A tocar!'} <Icon name="next" size={20} />
       </button>
     </div>
   );

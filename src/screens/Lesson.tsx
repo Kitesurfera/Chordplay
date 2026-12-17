@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
-import { Stars, TopBar, VideoEmbed } from '../components/ui';
+import { SpotifyPreview, Stars, TopBar, VideoEmbed } from '../components/ui';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { ChangesPractice, ChordPractice, ProgressionPractice, RhythmPractice, StringsPractice, type PracticeResult } from '../components/practice';
 import { TunerPanel } from './Tuner';
 import { SongPlayer } from './SongView';
 import { allLessons, findLesson, type Lesson } from '../data/lessons';
 import { patternById } from '../data/patterns';
-import { songById } from '../data/songs';
+import { tasteById } from '../data/tastes';
+import { chordsTaught, lessonLabel, rankSongs, usePath, type SongPick } from '../lib/path';
 import { useApp } from '../lib/store';
 import { go } from '../lib/router';
 import { useInstrument, usePracticeClock, useWakeLock } from '../lib/hooks';
@@ -64,6 +65,24 @@ function LessonFlow({ lesson, color, unitTitle }: { lesson: Lesson; color: strin
     return all[k + 1];
   }, [inst, lesson.id]);
 
+  // Song lessons: the song picked for this student (by tastes and chords learned), which
+  // they can swap for the next best one before playing. It is frozen for the whole lesson.
+  const path = usePath(inst);
+  const [override, setOverride] = useState<SongPick | null>(null);
+  const [frozen] = useState(() => path.get(lesson.id));
+  const pick = override ?? frozen;
+  const songId = pick?.song.id ?? lesson.song;
+  const label = lessonLabel(lesson, pick);
+  const nextLabel = next ? lessonLabel(next, path.get(next.id)) : undefined;
+  const swapSong = () => {
+    const tastes = useApp.getState().tastes;
+    const taken = new Set([...path.entries()].filter(([id]) => id !== lesson.id).map(([, p]) => p.song.id));
+    const options = rankSongs(inst, tastes, chordsTaught(inst, lesson.id), taken).slice(0, 12);
+    if (!options.length) return;
+    const k = options.findIndex((o) => o.song.id === songId);
+    setOverride(options[(k + 1) % options.length]);
+  };
+
   const advance = () => setI((x) => Math.min(steps.length - 1, x + 1));
 
   const onPracticeDone = (r: PracticeResult) => {
@@ -78,7 +97,7 @@ function LessonFlow({ lesson, color, unitTitle }: { lesson: Lesson; color: strin
     const stars = result?.stars ?? 3;
     const prev = useApp.getState().lessons[lesson.id];
     setGain(!prev ? lesson.xp : stars > prev.stars ? Math.round(lesson.xp / 2) : Math.round(lesson.xp / 5));
-    completeLesson(lesson.id, stars, lesson.xp);
+    completeLesson(lesson.id, stars, lesson.xp, lesson.kind === 'song' ? songId : undefined);
     confetti({ count: stars === 3 ? 170 : 110 });
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -103,8 +122,8 @@ function LessonFlow({ lesson, color, unitTitle }: { lesson: Lesson; color: strin
           <div className="eyebrow" style={{ color }}>
             {unitTitle}
           </div>
-          <h1 className="title-l">{lesson.title}</h1>
-          <p className="muted small">{lesson.subtitle}</p>
+          <h1 className="title-l">{label.title}</h1>
+          <p className="muted small">{lesson.kind === 'song' && pick ? `${lesson.title} · ${pick.song.artist}` : label.subtitle}</p>
         </div>
       )}
 
@@ -121,7 +140,7 @@ function LessonFlow({ lesson, color, unitTitle }: { lesson: Lesson; color: strin
         </div>
       )}
 
-      {step === 'learn' && <LearnStep lesson={lesson} onNext={advance} />}
+      {step === 'learn' && <LearnStep lesson={lesson} pick={pick} onSwap={lesson.pick ? swapSong : undefined} onNext={advance} />}
 
       {step === 'practice' && (
         <div className="card pad-l">
@@ -138,11 +157,11 @@ function LessonFlow({ lesson, color, unitTitle }: { lesson: Lesson; color: strin
           {lesson.kind === 'changes' && lesson.chords && <ChangesPractice chords={lesson.chords} onComplete={onPracticeDone} />}
           {lesson.kind === 'strum' && <RhythmPractice patternId={lesson.pattern ?? 'down4'} chord={lesson.chord ?? 'C'} onComplete={onPracticeDone} />}
           {lesson.kind === 'progression' && lesson.chords && <ProgressionPractice chords={lesson.chords} onComplete={onPracticeDone} />}
-          {lesson.kind === 'song' && lesson.song && <SongPlayer songId={lesson.song} lessonMode onFinish={() => onPracticeDone({ stars: 3 })} />}
+          {lesson.kind === 'song' && songId && <SongPlayer key={songId} songId={songId} lessonMode initialCapo={pick?.fit.capo} onFinish={() => onPracticeDone({ stars: 3 })} />}
         </div>
       )}
 
-      {step === 'done' && <DoneStep lesson={lesson} result={result} next={next} gain={gain} />}
+      {step === 'done' && <DoneStep title={label.title} kind={lesson.kind} result={result} next={next} nextTitle={nextLabel?.title} gain={gain} />}
     </div>
   );
 }
@@ -163,10 +182,11 @@ function Tips({ tips }: { tips: string[] }) {
   );
 }
 
-function LearnStep({ lesson, onNext }: { lesson: Lesson; onNext: () => void }) {
-  const { tuning, notation, leftHanded, timbre, shapeFor } = useInstrument();
+function LearnStep({ lesson, pick, onSwap, onNext }: { lesson: Lesson; pick?: SongPick; onSwap?: () => void; onNext: () => void }) {
+  const { inst, tuning, notation, leftHanded, timbre, shapeFor } = useInstrument();
   const chords = lesson.chord && lesson.kind === 'chord' ? [lesson.chord] : lesson.chords ?? (lesson.chord ? [lesson.chord] : []);
-  const song = lesson.song ? songById(lesson.song) : undefined;
+  const song = pick?.song;
+  const taste = pick?.taste ? tasteById(pick.taste) : undefined;
 
   return (
     <div className="col">
@@ -227,11 +247,57 @@ function LearnStep({ lesson, onNext }: { lesson: Lesson; onNext: () => void }) {
           <div className="tiny muted">{patternById(lesson.pattern).desc}</div>
         </div>
       )}
-      {lesson.kind === 'song' && song && (
+      {lesson.kind === 'song' && song && pick && (
         <div className="card">
-          <div className="title-s">{song.title}</div>
-          <div className="tiny muted">{song.artist}</div>
-          <p className="small mt-s">Vas a tocar la canción con desplazamiento automático. Si un acorde se te resiste, activa el modo simplificado.</p>
+          <div className="row between" style={{ alignItems: 'flex-start' }}>
+            <div>
+              <div className="title-s">{song.title}</div>
+              <div className="tiny muted">{song.artist}</div>
+              {taste && (
+                <div className="tiny mt-s" style={{ color: taste.color, fontWeight: 750 }}>
+                  Elegida porque te gusta {taste.label.toLowerCase()}
+                </div>
+              )}
+            </div>
+            {onSwap && (
+              <button className="btn ghost small" onClick={onSwap}>
+                <Icon name="refresh" size={16} /> Otra
+              </button>
+            )}
+          </div>
+          {song.spotifyId && (
+            <div className="mt">
+              <SpotifyPreview trackId={song.spotifyId} title={song.title} />
+            </div>
+          )}
+          <div className="eyebrow mt">Acordes que vas a usar</div>
+          <div className="row wrap gap-s mt-s">
+            {pick.fit.shapes.map((c) => {
+              const isNew = pick.fit.unknown.includes(c);
+              return (
+                <button
+                  key={c}
+                  className="chip"
+                  style={isNew ? { borderColor: 'var(--amber)', color: 'var(--amber)' } : undefined}
+                  onClick={async () => {
+                    await unlockAudio();
+                    strum(shapeMidis(shapeFor(c), tuning), { timbre });
+                  }}
+                >
+                  {displayChord(c, notation)}
+                  {isNew && ' · nuevo'}
+                </button>
+              );
+            })}
+          </div>
+          {pick.fit.capo > 0 && (
+            <p className="small mt">
+              <b>Cejilla en el traste {pick.fit.capo}.</b> Así suena igual que la original usando formas {pick.fit.unknown.length ? 'más fáciles' : 'que ya conoces'}.
+            </p>
+          )}
+          <p className="small muted mt-s">
+            Tocarás los acordes con desplazamiento automático, un acorde por compás. {inst === 'guitar' ? 'Si un acorde se te resiste, activa el modo simplificado.' : 'Ve despacio: mejor a tiempo que perfecto.'}
+          </p>
         </div>
       )}
       <Tips tips={lesson.tips} />
@@ -242,7 +308,7 @@ function LearnStep({ lesson, onNext }: { lesson: Lesson; onNext: () => void }) {
   );
 }
 
-function DoneStep({ lesson, result, next, gain }: { lesson: Lesson; result: PracticeResult | null; next?: Lesson; gain: number }) {
+function DoneStep({ title, kind, result, next, nextTitle, gain }: { title: string; kind: Lesson['kind']; result: PracticeResult | null; next?: Lesson; nextTitle?: string; gain: number }) {
   const stars = result?.stars ?? 3;
   const msg = stars === 3 ? '¡Perfecto!' : stars === 2 ? '¡Muy bien!' : '¡Hecho!';
   return (
@@ -251,7 +317,7 @@ function DoneStep({ lesson, result, next, gain }: { lesson: Lesson; result: Prac
         <Icon name="trophy" size={60} />
       </div>
       <h1 className="title-xl mt">{msg}</h1>
-      <p className="muted">Has completado «{lesson.title}»</p>
+      <p className="muted">Has completado «{title}»</p>
       <div className="mt">
         <Stars value={stars} size={40} />
       </div>
@@ -261,15 +327,15 @@ function DoneStep({ lesson, result, next, gain }: { lesson: Lesson; result: Prac
           <div className="title-l grad-text">+{gain}</div>
         </div>
         <div className="card center">
-          <div className="eyebrow">{result?.score !== undefined ? (lesson.kind === 'changes' ? 'Cambios' : 'Precisión') : 'Evaluación'}</div>
-          <div className="title-l mint">{result?.score !== undefined ? (lesson.kind === 'changes' ? result.score : result.score + '%') : result?.manual ? 'Manual' : 'Micro'}</div>
+          <div className="eyebrow">{result?.score !== undefined ? (kind === 'changes' ? 'Cambios' : 'Precisión') : 'Evaluación'}</div>
+          <div className="title-l mint">{result?.score !== undefined ? (kind === 'changes' ? result.score : result.score + '%') : result?.manual ? 'Manual' : 'Micro'}</div>
         </div>
       </div>
       {result?.manual && <p className="tiny dim">Con el micrófono activado puedes conseguir 3 estrellas.</p>}
       <div className="col mt-l" style={{ width: '100%' }}>
         {next && (
           <button className="btn block" onClick={() => go('/lesson/' + next.id, true)}>
-            Siguiente: {next.title} <Icon name="next" size={20} />
+            Siguiente: {nextTitle ?? next.title} <Icon name="next" size={20} />
           </button>
         )}
         <button className="btn ghost block" onClick={() => go('/learn', true)}>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { ChordDiagram } from '../components/ChordDiagram';
-import { Cover, Difficulty, Seg, Sheet, TopBar } from '../components/ui';
+import { Cover, Difficulty, Seg, Sheet, SpotifyPreview, TopBar } from '../components/ui';
 import { songById } from '../data/songs';
 import { patternById } from '../data/patterns';
 import { chordSequence, parseSheet, transformSheet, uniqueChords, type SheetLine } from '../lib/chordpro';
@@ -13,6 +13,7 @@ import { useChromaFrames, useInstrument, usePracticeClock, useWakeLock } from '.
 import { useMic } from '../lib/mic';
 import { verifyChord } from '../lib/chroma';
 import { ytSearchUrl } from '../lib/youtube';
+import { CHART_CREDIT } from '../lib/chordlookup';
 import { go } from '../lib/router';
 
 /** Best capo position: the one that makes the chord shapes easiest. */
@@ -81,11 +82,13 @@ interface PlayerProps {
   bpm?: number;
   beats?: number;
   lessonMode?: boolean;
+  /** Capo to start with (the path picks the one that fits the chords the student knows). */
+  initialCapo?: number;
   onFinish?: () => void;
   compactHeader?: boolean;
 }
 
-export function SongPlayer({ songId, sheetText, title, artist, bpm: bpmProp, beats: beatsProp, lessonMode, onFinish, compactHeader }: PlayerProps) {
+export function SongPlayer({ songId, sheetText, title, artist, bpm: bpmProp, beats: beatsProp, lessonMode, initialCapo, onFinish, compactHeader }: PlayerProps) {
   const song = songId ? songById(songId) : undefined;
   const { inst, tuning, timbre, notation, leftHanded, shapeFor } = useInstrument();
   const skill = useApp((s) => s.skill);
@@ -100,7 +103,7 @@ export function SongPlayer({ songId, sheetText, title, artist, bpm: bpmProp, bea
   const [simplified, setSimplified] = useState(lessonMode || skill === 'first' || skill === 'beginner');
   const [transpose, setTranspose] = useState(0);
   const capoHint = useMemo(() => suggestCapo(inst, baseChords.map((c) => transposeChord(simplified ? simplifyChord(c) : c, transpose))), [inst, baseChords, simplified, transpose]);
-  const [capo, setCapo] = useState(0);
+  const [capo, setCapo] = useState(initialCapo ?? 0);
   const lines: SheetLine[] = useMemo(() => transformSheet(parsed.lines, transpose - capo, simplified), [parsed, transpose, capo, simplified]);
   const seq = useMemo(() => chordSequence(lines), [lines]);
   const chords = useMemo(() => uniqueChords(lines), [lines]);
@@ -245,6 +248,13 @@ export function SongPlayer({ songId, sheetText, title, artist, bpm: bpmProp, bea
         </div>
       )}
 
+      {song && !lessonMode && song.spotifyId && (
+        <div className="col" style={{ gap: 6 }}>
+          <div className="eyebrow">Escucha la original</div>
+          <SpotifyPreview trackId={song.spotifyId} title={song.title} />
+        </div>
+      )}
+
       {/* Chord panel */}
       <div className="card" style={{ background: '#0d0b18', padding: 14 }}>
         <Seg
@@ -380,10 +390,20 @@ export function SongPlayer({ songId, sheetText, title, artist, bpm: bpmProp, bea
           <a className="btn youtube small" href={ytSearchUrl(song.query)} target="_blank" rel="noreferrer">
             <Icon name="youtube" size={18} /> Escuchar en YouTube
           </a>
-          <a className="btn spotify small" href={`https://open.spotify.com/search/${encodeURIComponent(song.query)}`} target="_blank" rel="noreferrer">
+          <a className="btn spotify small" href={song.spotifyId ? `https://open.spotify.com/track/${song.spotifyId}` : `https://open.spotify.com/search/${encodeURIComponent(song.query)}`} target="_blank" rel="noreferrer">
             <Icon name="spotify" size={18} /> Spotify
           </a>
         </div>
+      )}
+
+      {song?.source === 'chordonomicon' && (
+        <p className="tiny dim">
+          Acordes de{' '}
+          <a href={CHART_CREDIT.url} target="_blank" rel="noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
+            {CHART_CREDIT.name}
+          </a>{' '}
+          ({CHART_CREDIT.license}), transcritos por la comunidad: pueden diferir algo de la grabación. Un acorde por compás.
+        </p>
       )}
 
       {/* Transport (sticky) */}

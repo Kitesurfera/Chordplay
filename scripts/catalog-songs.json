@@ -1,0 +1,1863 @@
+[
+ {
+  "id": "perfect-duet-ed-sheeran",
+  "title": "Perfect Duet",
+  "artist": "Ed Sheeran y Beyoncé",
+  "tastes": [
+   "pop"
+  ],
+  "spotifyId": "1bhUWB0zJMIKr9yVPrkEuI",
+  "bpm": 95,
+  "beats": 3,
+  "pattern": "waltz"
+ },
+ {
+  "id": "photograph-ed-sheeran",
+  "title": "Photograph",
+  "artist": "Ed Sheeran",
+  "tastes": [
+   "pop"
+  ],
+  "spotifyId": "1HNkqx9Ahdgi1Ixy2xkKkL",
+  "bpm": 108
+ },
+ {
+  "id": "thinking-out-loud-ed-sheeran",
+  "title": "Thinking Out Loud",
+  "artist": "Ed Sheeran",
+  "tastes": [
+   "pop"
+  ],
+  "spotifyId": "34gCuhDGsG4bRPIf9bb02f",
+  "bpm": 79
+ },
+ {
+  "id": "the-a-team-ed-sheeran",
+  "title": "The A Team",
+  "artist": "Ed Sheeran",
+  "tastes": [
+   "pop",
+   "folk"
+  ],
+  "spotifyId": "1XpYodsD36XN7ygcdF7mJJ",
+  "bpm": 85
+ },
+ {
+  "id": "viva-la-vida-coldplay",
+  "title": "Viva La Vida",
+  "artist": "Coldplay",
+  "tastes": [
+   "pop",
+   "rock"
+  ],
+  "spotifyId": "1mea3bSkSGXuIRvnydlB5b",
+  "bpm": 138
+ },
+ {
+  "id": "a-sky-full-of-stars-coldplay",
+  "title": "A Sky Full of Stars",
+  "artist": "Coldplay",
+  "tastes": [
+   "pop"
+  ],
+  "spotifyId": "0FDzzruyVECATHXKHFs9eJ",
+  "bpm": 125
+ },
+ {
+  "id": "fix-you-coldplay",
+  "title": "Fix You",
+  "artist": "Coldplay",
+  "tastes": [
+   "pop",
+   "rock"
+  ],
+  "spotifyId": "7LVHVU3tWfcxj5aiPFEW4Q",
+  "bpm": 69
+ },
+ {
+  "id": "love-story-taylor-s-version-taylor-swift",
+  "title": "Love Story (Taylor's Version)",
+  "artist": "Taylor Swift",
+  "tastes": [
+   "pop"
+  ],
+  "spotifyId": "3CeCwYWvdfXbZLXFhBrbnf",
+  "bpm": 119
+ },
+ {
+  "id": "you-belong-with-me-taylor-s-version-taylor-swift",
+  "title": "You Belong With Me (Taylor's Version)",
+  "artist": "Taylor Swift",
+  "tastes": [
+   "pop"
+  ],
+  "spotifyId": "1qrpoAMXodY6895hGKoUpA",
+  "bpm": 130
+ },
+ {
+  "id": "wildest-dreams-taylor-swift",
+  "title": "Wildest Dreams",
+  "artist": "Taylor Swift",
+  "tastes": [
+   "pop"
+  ],
+  "spotifyId": "59HjlYCeBsxdI0fcm3zglw",
+  "bpm": 140
+ },
+ {
+  "id": "let-her-go-passenger",
+  "title": "Let Her Go",
+  "artist": "Passenger",
+  "tastes": [
+   "pop",
+   "folk"
+  ],
+  "spotifyId": "1KxwZYyzWNyZSRyErj2ojT",
+  "bpm": 75
+ },
+ {
+  "id": "counting-stars-onerepublic",
+  "title": "Counting Stars",
+  "artist": "OneRepublic",
+  "tastes": [
+   "pop"
+  ],
+  "spotifyId": "2tpWsVSb9UEmDRxAl1zhX1",
+  "bpm": 122
+ },
+ {
+  "id": "apologize-onerepublic",
+  "title": "Apologize",
+  "artist": "OneRepublic",
+  "tastes": [
+   "pop"
+  ],
+  "spotifyId": "1NrJYpdAi7uosDRPmSYrsG",
+  "bpm": 118
+ },
+ {
+  "id": "someone-you-loved-lewis-capaldi",
+  "title": "Someone You Loved",
+  "artist": "Lewis Capaldi",
+  "tastes": [
+   "pop"
+  ],
+  "spotifyId": "7qEHsqek33rTcFNT9PFqLf",
+  "bpm": 110
+ },
+ {
+  "id": "stitches-shawn-mendes",
+  "title": "Stitches",
+  "artist": "Shawn Mendes",
+  "tastes": [
+   "pop"
+  ],
+  "spotifyId": "5jsw9uXEGuKyJzs0boZ1bT",
+  "bpm": 150
+ },
+ {
+  "id": "sign-of-the-times-harry-styles",
+  "title": "Sign of the Times",
+  "artist": "Harry Styles",
+  "tastes": [
+   "pop"
+  ],
+  "spotifyId": "5Ohxk2dO5COHF1krpoPigN",
+  "bpm": 80
+ },
+ {
+  "id": "watermelon-sugar-harry-styles",
+  "title": "Watermelon Sugar",
+  "artist": "Harry Styles",
+  "tastes": [
+   "pop"
+  ],
+  "spotifyId": "6UelLqGlWMcVH1E5c4H7lY",
+  "bpm": 95
+ },
+ {
+  "id": "radioactive-imagine-dragons",
+  "title": "Radioactive",
+  "artist": "Imagine Dragons",
+  "tastes": [
+   "pop",
+   "rock"
+  ],
+  "spotifyId": "4G8gkOterJn0Ywt6uhqbhp",
+  "bpm": 136
+ },
+ {
+  "id": "stay-with-me-sam-smith",
+  "title": "Stay With Me",
+  "artist": "Sam Smith",
+  "tastes": [
+   "pop"
+  ],
+  "spotifyId": "5Nm9ERjJZ5oyfXZTECKmRt",
+  "bpm": 84
+ },
+ {
+  "id": "bailando-enrique-iglesias",
+  "title": "Bailando",
+  "artist": "Enrique Iglesias",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "32lm3769IRfcnrQV11LO4E",
+  "bpm": 91
+ },
+ {
+  "id": "el-perdedor-enrique-iglesias",
+  "title": "El Perdedor",
+  "artist": "Enrique Iglesias",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "4jMu6QYon1JEikcdTJ1TzR",
+  "bpm": 90
+ },
+ {
+  "id": "nada-valgo-sin-tu-amor-juanes",
+  "title": "Nada Valgo Sin Tu Amor",
+  "artist": "Juanes",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "6QdwofpqDvvNxX88C9A0iQ",
+  "bpm": 100
+ },
+ {
+  "id": "volverte-a-ver-juanes",
+  "title": "Volverte a Ver",
+  "artist": "Juanes",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "2ZqFfDwNjKvPu3USx3onhO",
+  "bpm": 96
+ },
+ {
+  "id": "bonita-juanes",
+  "title": "Bonita",
+  "artist": "Juanes y Sebastián Yatra",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "6CBe90CQOYYxrV9yRyIIGt",
+  "bpm": 90
+ },
+ {
+  "id": "echame-la-culpa-luis-fonsi",
+  "title": "Échame la Culpa",
+  "artist": "Luis Fonsi",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "0mlAOSILGRys2IbvyOT5VJ",
+  "bpm": 96
+ },
+ {
+  "id": "me-voy-julieta-venegas",
+  "title": "Me Voy",
+  "artist": "Julieta Venegas",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "100Tm6z29RfHTdUQ6NIs0s",
+  "bpm": 98
+ },
+ {
+  "id": "andar-conmigo-julieta-venegas",
+  "title": "Andar Conmigo",
+  "artist": "Julieta Venegas",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "05iMQqncVBIm4AE26EvaTL",
+  "bpm": 110
+ },
+ {
+  "id": "ojitos-lindos-bad-bunny",
+  "title": "Ojitos Lindos",
+  "artist": "Bad Bunny",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "3k3NWokhRRkEPhCzPmV8TW",
+  "bpm": 80
+ },
+ {
+  "id": "moscow-mule-bad-bunny",
+  "title": "Moscow Mule",
+  "artist": "Bad Bunny",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "6Xom58OOXk2SoU711L2IXO",
+  "bpm": 100
+ },
+ {
+  "id": "desaparecido-manu-chao",
+  "title": "Desaparecido",
+  "artist": "Manu Chao",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "5Hc7O2dX51NI4YcHPuoOpw",
+  "bpm": 100
+ },
+ {
+  "id": "bongo-bong-manu-chao",
+  "title": "Bongo Bong",
+  "artist": "Manu Chao",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "00SmB7n85SKROGjybsyq5i",
+  "bpm": 100
+ },
+ {
+  "id": "traicionera-sebastian-yatra",
+  "title": "Traicionera",
+  "artist": "Sebastián Yatra",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "4Ft0391aLVNtCPPseh98lp",
+  "bpm": 90
+ },
+ {
+  "id": "cristina-sebastian-yatra",
+  "title": "Cristina",
+  "artist": "Sebastián Yatra",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "4Nlpyb7XD4jhbDegafTs2J",
+  "bpm": 80
+ },
+ {
+  "id": "tusa-karol-g",
+  "title": "Tusa",
+  "artist": "KAROL G y Nicki Minaj",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "7k4t7uLgtOxPwTpFmtJNTY",
+  "bpm": 101
+ },
+ {
+  "id": "provenza-karol-g",
+  "title": "Provenza",
+  "artist": "KAROL G",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "3HqcNJdZ2seoGxhn0wVNDK",
+  "bpm": 111
+ },
+ {
+  "id": "limbo-daddy-yankee",
+  "title": "Limbo",
+  "artist": "Daddy Yankee",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "72g2CR2TAbVOamc9XBHNog",
+  "bpm": 100
+ },
+ {
+  "id": "tabaco-y-chanel-bacilos",
+  "title": "Tabaco y Chanel",
+  "artist": "Bacilos",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "48svUiwMMYQRPyesVEnof1",
+  "bpm": 92
+ },
+ {
+  "id": "oye-mi-amor-mana",
+  "title": "Oye Mi Amor",
+  "artist": "Maná",
+  "tastes": [
+   "latino",
+   "rock-es"
+  ],
+  "spotifyId": "5EJ2THuhAapEIeQOtXUQ0x",
+  "bpm": 130
+ },
+ {
+  "id": "rayando-el-sol-mana",
+  "title": "Rayando el Sol",
+  "artist": "Maná",
+  "tastes": [
+   "latino",
+   "rock-es"
+  ],
+  "spotifyId": "4Ofg5uuH7qqDIXpAJMpXZV",
+  "bpm": 120
+ },
+ {
+  "id": "vivir-sin-aire-mana",
+  "title": "Vivir Sin Aire",
+  "artist": "Maná",
+  "tastes": [
+   "latino",
+   "rock-es"
+  ],
+  "spotifyId": "3G9RQLOSjsXVUDyQSv2PQR",
+  "bpm": 75
+ },
+ {
+  "id": "mujeres-ricardo-arjona",
+  "title": "Mujeres",
+  "artist": "Ricardo Arjona",
+  "tastes": [
+   "latino",
+   "cantautor"
+  ],
+  "spotifyId": "4TR6e2sBy2PzTnfu6MnLFD",
+  "bpm": 80
+ },
+ {
+  "id": "ciega-sordomuda-shakira",
+  "title": "Ciega, Sordomuda",
+  "artist": "Shakira",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "7jxHeJLVpnP7S08JFF4GBi",
+  "bpm": 110
+ },
+ {
+  "id": "kesi-camilo",
+  "title": "KESI",
+  "artist": "Camilo",
+  "tastes": [
+   "latino"
+  ],
+  "spotifyId": "42lpuSQmnLUM1ZXJVzIVOi",
+  "bpm": 100
+ },
+ {
+  "id": "en-el-2000-natalia-lafourcade",
+  "title": "En el 2000",
+  "artist": "Natalia Lafourcade",
+  "tastes": [
+   "latino",
+   "cantautor"
+  ],
+  "spotifyId": "2cVJwPD5CaTx2kBZyomzGN",
+  "bpm": 110
+ },
+ {
+  "id": "tocado-y-hundido-melendi",
+  "title": "Tocado y Hundido",
+  "artist": "Melendi",
+  "tastes": [
+   "pop-es",
+   "rumba"
+  ],
+  "spotifyId": "4lN533ecUjcnqTkdxaYoP2",
+  "bpm": 80
+ },
+ {
+  "id": "sin-noticias-de-holanda-melendi",
+  "title": "Sin Noticias de Holanda",
+  "artist": "Melendi",
+  "tastes": [
+   "pop-es",
+   "rumba"
+  ],
+  "spotifyId": "7vMzQQJ0FH3PAXheQmGyaU",
+  "bpm": 140
+ },
+ {
+  "id": "caminando-por-la-vida-melendi",
+  "title": "Caminando por la Vida",
+  "artist": "Melendi",
+  "tastes": [
+   "pop-es",
+   "rumba"
+  ],
+  "spotifyId": "3v1dCP3hk2djfWryqfp7sx",
+  "bpm": 100
+ },
+ {
+  "id": "moriria-por-vos-amaral",
+  "title": "Moriría por Vos",
+  "artist": "Amaral",
+  "tastes": [
+   "pop-es",
+   "rock-es"
+  ],
+  "spotifyId": "2Ec0VmnItt52GPU6A9Vya3",
+  "bpm": 100
+ },
+ {
+  "id": "sin-ti-no-soy-nada-amaral",
+  "title": "Sin Ti No Soy Nada",
+  "artist": "Amaral",
+  "tastes": [
+   "pop-es"
+  ],
+  "spotifyId": "7cQ7axcCXsa963OluHTWlS",
+  "bpm": 80
+ },
+ {
+  "id": "el-universo-sobre-mi-amaral",
+  "title": "El Universo Sobre Mí",
+  "artist": "Amaral",
+  "tastes": [
+   "pop-es",
+   "rock-es"
+  ],
+  "spotifyId": "1jJn6iK6o2Vg7iUKHztRTk",
+  "bpm": 120
+ },
+ {
+  "id": "insoportable-el-canto-del-loco",
+  "title": "Insoportable",
+  "artist": "El Canto del Loco",
+  "tastes": [
+   "pop-es",
+   "rock-es"
+  ],
+  "spotifyId": "6FstWkgRdHagqJ6qjDbiK0",
+  "bpm": 140
+ },
+ {
+  "id": "peter-pan-el-canto-del-loco",
+  "title": "Peter Pan",
+  "artist": "El Canto del Loco",
+  "tastes": [
+   "pop-es",
+   "rock-es"
+  ],
+  "spotifyId": "1gkBsKxTpVHIn1nLf05CUo",
+  "bpm": 120
+ },
+ {
+  "id": "cuando-te-fuiste-aitana",
+  "title": "Cuando Te Fuiste",
+  "artist": "Aitana",
+  "tastes": [
+   "pop-es"
+  ],
+  "spotifyId": "6ysLzHlc5LKBXTnykGRDcP",
+  "bpm": 95
+ },
+ {
+  "id": "mas-de-lo-que-aposte-aitana",
+  "title": "Más de lo Que Aposté",
+  "artist": "Aitana",
+  "tastes": [
+   "pop-es"
+  ],
+  "spotifyId": "7noLNDpAkxQ2E5EG8C247X",
+  "bpm": 110
+ },
+ {
+  "id": "duerme-conmigo-jarabe-de-palo",
+  "title": "Duerme Conmigo",
+  "artist": "Jarabe de Palo",
+  "tastes": [
+   "pop-es",
+   "rock-es"
+  ],
+  "spotifyId": "3uXsB4kRXyZ1F1gl9Chg2b",
+  "bpm": 90
+ },
+ {
+  "id": "lady-madrid-pereza",
+  "title": "Lady Madrid",
+  "artist": "Pereza",
+  "tastes": [
+   "rock-es",
+   "pop-es"
+  ],
+  "spotifyId": "5NQw5WJwKRPaaSDHXD04Fs",
+  "bpm": 130
+ },
+ {
+  "id": "princesas-pereza",
+  "title": "Princesas",
+  "artist": "Pereza",
+  "tastes": [
+   "rock-es",
+   "pop-es"
+  ],
+  "spotifyId": "3hlWUNjAlbZ6nOjAbrivBv",
+  "bpm": 140
+ },
+ {
+  "id": "ya-no-manuel-carrasco",
+  "title": "Ya No",
+  "artist": "Manuel Carrasco",
+  "tastes": [
+   "pop-es"
+  ],
+  "spotifyId": "4lWnNqKJmhxrgzidQmXB94",
+  "bpm": 80
+ },
+ {
+  "id": "estoy-hecho-de-pedacitos-de-ti-antonio-orozco",
+  "title": "Estoy Hecho de Pedacitos de Ti",
+  "artist": "Antonio Orozco",
+  "tastes": [
+   "pop-es"
+  ],
+  "spotifyId": "3jv898s7OlUy1BSjbdNGCv",
+  "bpm": 90
+ },
+ {
+  "id": "te-echo-de-menos-beret",
+  "title": "Te Echo de Menos",
+  "artist": "Beret",
+  "tastes": [
+   "pop-es"
+  ],
+  "spotifyId": "1YgPkZ6GOwajDveEsuy3uH",
+  "bpm": 95
+ },
+ {
+  "id": "llegaremos-a-tiempo-rosana",
+  "title": "Llegaremos a Tiempo",
+  "artist": "Rosana",
+  "tastes": [
+   "pop-es"
+  ],
+  "spotifyId": "30aozCoVbhvG7Ejkb20T8G",
+  "bpm": 110
+ },
+ {
+  "id": "amiga-mia-alejandro-sanz",
+  "title": "Amiga Mía",
+  "artist": "Alejandro Sanz",
+  "tastes": [
+   "pop-es"
+  ],
+  "spotifyId": "6kQYMqjobmB8MkWwa9OUyA",
+  "bpm": 90
+ },
+ {
+  "id": "rosas-la-oreja-de-van-gogh",
+  "title": "Rosas",
+  "artist": "La Oreja de Van Gogh",
+  "tastes": [
+   "pop-es"
+  ],
+  "spotifyId": "06p2Ij0lXD45LODQDCov0u",
+  "bpm": 108
+ },
+ {
+  "id": "puedes-contar-conmigo-la-oreja-de-van-gogh",
+  "title": "Puedes Contar Conmigo",
+  "artist": "La Oreja de Van Gogh",
+  "tastes": [
+   "pop-es"
+  ],
+  "spotifyId": "3xQbgIqO1tmJMAz91CRiCK",
+  "bpm": 140
+ },
+ {
+  "id": "hijo-de-la-luna-mecano",
+  "title": "Hijo de la Luna",
+  "artist": "Mecano",
+  "tastes": [
+   "pop-es",
+   "clasicos"
+  ],
+  "spotifyId": "7g3g2sqevicvurLTZ75JTA",
+  "bpm": 120,
+  "beats": 3,
+  "pattern": "waltz"
+ },
+ {
+  "id": "no-dudaria-antonio-flores",
+  "title": "No Dudaría",
+  "artist": "Antonio Flores",
+  "tastes": [
+   "pop-es",
+   "rumba"
+  ],
+  "spotifyId": "4I644fN7UCChrmEgJIL4KL",
+  "bpm": 90
+ },
+ {
+  "id": "casi-humanos-dvicio",
+  "title": "Casi Humanos",
+  "artist": "Dvicio",
+  "tastes": [
+   "pop-es"
+  ],
+  "spotifyId": "54lOVJJ98nfVFDK1u1csgo",
+  "bpm": 95
+ },
+ {
+  "id": "america-america-nino-bravo",
+  "title": "América, América",
+  "artist": "Nino Bravo",
+  "tastes": [
+   "pop-es",
+   "clasicos"
+  ],
+  "spotifyId": "6A8Ey8qoxERmXfHJlYy1of",
+  "bpm": 100
+ },
+ {
+  "id": "complicidad-vanesa-martin",
+  "title": "Complicidad",
+  "artist": "Vanesa Martín y Manuel Medrano",
+  "tastes": [
+   "pop-es"
+  ],
+  "spotifyId": "6lah9kMrDgQDcPLgmJfRdG",
+  "bpm": 90
+ },
+ {
+  "id": "soldadito-de-hierro-nil-moliner",
+  "title": "Soldadito de Hierro",
+  "artist": "Nil Moliner",
+  "tastes": [
+   "pop-es"
+  ],
+  "spotifyId": "1wWSi1N5mBif8926JR78Ju",
+  "bpm": 100
+ },
+ {
+  "id": "de-musica-ligera-soda-stereo",
+  "title": "De Música Ligera",
+  "artist": "Soda Stereo",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "2WD9ggmpZE7Wodh3qVVCgg",
+  "bpm": 125
+ },
+ {
+  "id": "te-para-tres-soda-stereo",
+  "title": "Té Para Tres",
+  "artist": "Soda Stereo",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "40VoDKKiYXmUgCYYJ9c0lT",
+  "bpm": 90
+ },
+ {
+  "id": "en-la-ciudad-de-la-furia-soda-stereo",
+  "title": "En la Ciudad de la Furia",
+  "artist": "Soda Stereo",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "7J2885UBOaG6x3LLkp2YGf",
+  "bpm": 100
+ },
+ {
+  "id": "entre-dos-tierras-heroes-del-silencio",
+  "title": "Entre Dos Tierras",
+  "artist": "Héroes del Silencio",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "7BYqVvoXpQFhs4jJ0qqNZt",
+  "bpm": 125
+ },
+ {
+  "id": "maldito-duende-heroes-del-silencio",
+  "title": "Maldito Duende",
+  "artist": "Héroes del Silencio",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "7vcDJCAO356RYkCfiUozmE",
+  "bpm": 110
+ },
+ {
+  "id": "lamento-boliviano-enanitos-verdes",
+  "title": "Lamento Boliviano",
+  "artist": "Enanitos Verdes",
+  "tastes": [
+   "rock-es",
+   "latino"
+  ],
+  "spotifyId": "6Pur3hWy6Nzc27ilmsp5HA",
+  "bpm": 140
+ },
+ {
+  "id": "tus-viejas-cartas-enanitos-verdes",
+  "title": "Tus Viejas Cartas",
+  "artist": "Enanitos Verdes",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "4HfB46YTIChEV3Z3LoOFCD",
+  "bpm": 110
+ },
+ {
+  "id": "devuelveme-a-mi-chica-hombres-g",
+  "title": "Devuélveme a Mi Chica",
+  "artist": "Hombres G",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "1Wrzhfa5bNlqvsnCztz190",
+  "bpm": 150
+ },
+ {
+  "id": "indiana-hombres-g",
+  "title": "Indiana",
+  "artist": "Hombres G",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "2leObSGpCETIDpfGkqAgfU",
+  "bpm": 120
+ },
+ {
+  "id": "un-par-de-palabras-hombres-g",
+  "title": "Un Par de Palabras",
+  "artist": "Hombres G",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "1oYZ1XlKVR2l9teqqIsZes",
+  "bpm": 130
+ },
+ {
+  "id": "whisky-barato-fito",
+  "title": "Whisky Barato",
+  "artist": "Fito y Fitipaldis",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "25uN86jLVXNnusQDA3il8S",
+  "bpm": 130
+ },
+ {
+  "id": "soldadito-marinero-fito",
+  "title": "Soldadito Marinero",
+  "artist": "Fito y Fitipaldis",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "0eVborSuxUeSg0meWYd9dZ",
+  "bpm": 120
+ },
+ {
+  "id": "quiero-beber-hasta-perder-el-control-fito",
+  "title": "Quiero Beber Hasta Perder el Control",
+  "artist": "Fito y Fitipaldis",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "54eT57ahfHx3fDqcOplKrh",
+  "bpm": 150
+ },
+ {
+  "id": "salir-extremoduro",
+  "title": "Salir",
+  "artist": "Extremoduro",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "4z2EeFUp5Lhai9qhHtA6IF",
+  "bpm": 120
+ },
+ {
+  "id": "so-payaso-extremoduro",
+  "title": "So Payaso",
+  "artist": "Extremoduro",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "5HSpMRUC4m3L3q48to2Kmu",
+  "bpm": 100
+ },
+ {
+  "id": "ojos-de-gata-los-secretos",
+  "title": "Ojos de Gata",
+  "artist": "Los Secretos",
+  "tastes": [
+   "rock-es",
+   "pop-es"
+  ],
+  "spotifyId": "3AWefROgvMxXeT7nS1g94l",
+  "bpm": 120
+ },
+ {
+  "id": "pero-a-tu-lado-los-secretos",
+  "title": "Pero a Tu Lado",
+  "artist": "Los Secretos",
+  "tastes": [
+   "rock-es",
+   "pop-es"
+  ],
+  "spotifyId": "3JOXwHPhtdRU3kYKcf64Gj",
+  "bpm": 100
+ },
+ {
+  "id": "en-algun-lugar-duncan-dhu",
+  "title": "En Algún Lugar",
+  "artist": "Duncan Dhu",
+  "tastes": [
+   "rock-es",
+   "pop-es"
+  ],
+  "spotifyId": "3UIENhLRdFIOuRan92cAQu",
+  "bpm": 130
+ },
+ {
+  "id": "cien-gaviotas-duncan-dhu",
+  "title": "Cien Gaviotas",
+  "artist": "Duncan Dhu",
+  "tastes": [
+   "rock-es",
+   "pop-es"
+  ],
+  "spotifyId": "020Gj87SqDRvzGHELzcCEc",
+  "bpm": 140
+ },
+ {
+  "id": "llamando-a-la-tierra-m-clan",
+  "title": "Llamando a la Tierra",
+  "artist": "M-Clan",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "7M65iLprqQ9UJNqer4g6AM",
+  "bpm": 70
+ },
+ {
+  "id": "electricidad-leiva",
+  "title": "Electricidad",
+  "artist": "Leiva",
+  "tastes": [
+   "rock-es",
+   "pop-es"
+  ],
+  "spotifyId": "3PRmZkWJirNlQ1HsYfQlH2",
+  "bpm": 120
+ },
+ {
+  "id": "flaca-andres-calamaro",
+  "title": "Flaca",
+  "artist": "Andrés Calamaro",
+  "tastes": [
+   "rock-es",
+   "cantautor"
+  ],
+  "spotifyId": "1p7m9H4H8s0Y7SgRm7j3ED",
+  "bpm": 90
+ },
+ {
+  "id": "te-quiero-igual-andres-calamaro",
+  "title": "Te Quiero Igual",
+  "artist": "Andrés Calamaro",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "7auKxLId1ssvPhA8l270Yz",
+  "bpm": 110
+ },
+ {
+  "id": "la-senda-del-tiempo-celtas-cortos",
+  "title": "La Senda del Tiempo",
+  "artist": "Celtas Cortos",
+  "tastes": [
+   "rock-es",
+   "folk"
+  ],
+  "spotifyId": "6dMKB6nyxcg8hllDzPCvRc",
+  "bpm": 110
+ },
+ {
+  "id": "infinito-bunbury",
+  "title": "Infinito",
+  "artist": "Bunbury",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "1FZYo6gxEk19zUSDdsR92r",
+  "bpm": 80
+ },
+ {
+  "id": "la-pachanga-vilma-palma-e-vampiros",
+  "title": "La Pachanga",
+  "artist": "Vilma Palma e Vampiros",
+  "tastes": [
+   "rock-es",
+   "latino"
+  ],
+  "spotifyId": "1x6bkwDyWIOZNFY5blRSs1",
+  "bpm": 130
+ },
+ {
+  "id": "veneno-en-la-piel-radio-futura",
+  "title": "Veneno en la Piel",
+  "artist": "Radio Futura",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "3RDMd9JiKdVik8zjGhZ0wJ",
+  "bpm": 120
+ },
+ {
+  "id": "nubes-caifanes",
+  "title": "Nubes",
+  "artist": "Caifanes",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "7w4ojcH8NJ4LBmJZhSBTcT",
+  "bpm": 100
+ },
+ {
+  "id": "el-duelo-la-ley",
+  "title": "El Duelo",
+  "artist": "La Ley",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "3XHg42QOqlevRU7jXRkAKk",
+  "bpm": 90
+ },
+ {
+  "id": "cada-dos-minutos-despistaos",
+  "title": "Cada Dos Minutos",
+  "artist": "Despistaos",
+  "tastes": [
+   "rock-es"
+  ],
+  "spotifyId": "4RQjgQaT9mJpMNoxqoGdAh",
+  "bpm": 130
+ },
+ {
+  "id": "como-camaron-estopa",
+  "title": "Como Camarón",
+  "artist": "Estopa",
+  "tastes": [
+   "rumba",
+   "pop-es"
+  ],
+  "spotifyId": "1VB4sadHjFcFklHcZuoROi",
+  "bpm": 120
+ },
+ {
+  "id": "por-la-raja-de-tu-falda-estopa",
+  "title": "Por la Raja de Tu Falda",
+  "artist": "Estopa",
+  "tastes": [
+   "rumba",
+   "pop-es"
+  ],
+  "spotifyId": "5OaqffbeQyVVqtnA71Ci7K",
+  "bpm": 130
+ },
+ {
+  "id": "el-run-run-estopa",
+  "title": "El Run Run",
+  "artist": "Estopa y Rosario",
+  "tastes": [
+   "rumba"
+  ],
+  "spotifyId": "7FXZbH91wnIsipIl6LDwkU",
+  "bpm": 120
+ },
+ {
+  "id": "tu-calorro-estopa",
+  "title": "Tu Calorro",
+  "artist": "Estopa",
+  "tastes": [
+   "rumba",
+   "pop-es"
+  ],
+  "spotifyId": "0DXI6c9tNWsI4tvUftkQN8",
+  "bpm": 130
+ },
+ {
+  "id": "vino-tinto-estopa",
+  "title": "Vino Tinto",
+  "artist": "Estopa",
+  "tastes": [
+   "rumba",
+   "pop-es"
+  ],
+  "spotifyId": "15m2Op4d1ZtX0ScPaDNKcd",
+  "bpm": 120
+ },
+ {
+  "id": "ya-no-me-acuerdo-estopa",
+  "title": "Ya No Me Acuerdo",
+  "artist": "Estopa",
+  "tastes": [
+   "rumba",
+   "pop-es"
+  ],
+  "spotifyId": "1vHY8bEVI7Sg85xNMTDxXM",
+  "bpm": 120
+ },
+ {
+  "id": "baila-me-gipsy-kings",
+  "title": "Baila Me",
+  "artist": "Gipsy Kings",
+  "tastes": [
+   "rumba"
+  ],
+  "spotifyId": "4JWaICMdxnkw9LC578K0Bp",
+  "bpm": 120
+ },
+ {
+  "id": "djobi-djoba-gipsy-kings",
+  "title": "Djobi Djoba",
+  "artist": "Gipsy Kings",
+  "tastes": [
+   "rumba"
+  ],
+  "spotifyId": "38MBgJc4k6LXvzvlD2tnEx",
+  "bpm": 125
+ },
+ {
+  "id": "bem-bem-maria-gipsy-kings",
+  "title": "Bem, Bem, Maria",
+  "artist": "Gipsy Kings",
+  "tastes": [
+   "rumba"
+  ],
+  "spotifyId": "2CqdWaUx2Z332LyxH92RWj",
+  "bpm": 120
+ },
+ {
+  "id": "quiero-ser-libre-los-chichos",
+  "title": "Quiero Ser Libre",
+  "artist": "Los Chichos",
+  "tastes": [
+   "rumba"
+  ],
+  "spotifyId": "290DZJt6XKbza2ApahHdzD",
+  "bpm": 120
+ },
+ {
+  "id": "al-son-del-tambor-rosario",
+  "title": "Al Son del Tambor",
+  "artist": "Rosario",
+  "tastes": [
+   "rumba"
+  ],
+  "spotifyId": "6KpEeLn57CE8rw3yg8HtdQ",
+  "bpm": 120
+ },
+ {
+  "id": "llovera-y-yo-vere-la-pegatina",
+  "title": "Lloverá y Yo Veré",
+  "artist": "La Pegatina",
+  "tastes": [
+   "rumba"
+  ],
+  "spotifyId": "4Tv8mqQc83OsQVXO4I0FTA",
+  "bpm": 140
+ },
+ {
+  "id": "siempre-me-quedara-bebe",
+  "title": "Siempre Me Quedará",
+  "artist": "Bebe",
+  "tastes": [
+   "rumba",
+   "cantautor"
+  ],
+  "spotifyId": "3iHJm7dUroZYvbqrhobLZs",
+  "bpm": 80
+ },
+ {
+  "id": "ella-bebe",
+  "title": "Ella",
+  "artist": "Bebe",
+  "tastes": [
+   "rumba",
+   "pop-es"
+  ],
+  "spotifyId": "1DOuHBUpfN1GwDsZOZkwgO",
+  "bpm": 100
+ },
+ {
+  "id": "agua-y-mezcal-guitarricadelafuente",
+  "title": "Agua y Mezcal",
+  "artist": "Guitarricadelafuente",
+  "tastes": [
+   "rumba",
+   "folk"
+  ],
+  "spotifyId": "5tMLIgw6yxobsAyIVvfHo5",
+  "bpm": 100
+ },
+ {
+  "id": "joselito-kiko-veneno",
+  "title": "Joselito",
+  "artist": "Kiko Veneno",
+  "tastes": [
+   "rumba"
+  ],
+  "spotifyId": "72Fm5e7KPBEQwCeIcSU33g",
+  "bpm": 120
+ },
+ {
+  "id": "siete-vidas-antonio-flores",
+  "title": "Siete Vidas",
+  "artist": "Antonio Flores",
+  "tastes": [
+   "rumba",
+   "pop-es"
+  ],
+  "spotifyId": "1gh0aMZmO6o30LS12lEJWQ",
+  "bpm": 100
+ },
+ {
+  "id": "pongamos-que-hablo-de-madrid-joaquin-sabina",
+  "title": "Pongamos Que Hablo de Madrid",
+  "artist": "Joaquín Sabina",
+  "tastes": [
+   "cantautor"
+  ],
+  "spotifyId": "4L3gOv26fhKuOZCOaZgQYj",
+  "bpm": 100
+ },
+ {
+  "id": "y-nos-dieron-las-diez-joaquin-sabina",
+  "title": "Y Nos Dieron las Diez",
+  "artist": "Joaquín Sabina",
+  "tastes": [
+   "cantautor"
+  ],
+  "spotifyId": "1eCie6lwjb4crxeAvkRaSi",
+  "bpm": 110
+ },
+ {
+  "id": "pacto-entre-caballeros-joaquin-sabina",
+  "title": "Pacto Entre Caballeros",
+  "artist": "Joaquín Sabina",
+  "tastes": [
+   "cantautor"
+  ],
+  "spotifyId": "41JrRedwrJxbBPwI8Qku04",
+  "bpm": 120
+ },
+ {
+  "id": "peces-de-ciudad-joaquin-sabina",
+  "title": "Peces de Ciudad",
+  "artist": "Joaquín Sabina",
+  "tastes": [
+   "cantautor"
+  ],
+  "spotifyId": "5xq9JrBQQ1r1bKx3P1QhB2",
+  "bpm": 100
+ },
+ {
+  "id": "esos-locos-bajitos-joan-manuel-serrat",
+  "title": "Esos Locos Bajitos",
+  "artist": "Joan Manuel Serrat",
+  "tastes": [
+   "cantautor"
+  ],
+  "spotifyId": "47tWQbVn9bJZfH83QiDebk",
+  "bpm": 90
+ },
+ {
+  "id": "pueblo-blanco-joan-manuel-serrat",
+  "title": "Pueblo Blanco",
+  "artist": "Joan Manuel Serrat",
+  "tastes": [
+   "cantautor"
+  ],
+  "spotifyId": "6xM1HcsACyslXjucJlZCQF",
+  "bpm": 90
+ },
+ {
+  "id": "todo-cambia-mercedes-sosa",
+  "title": "Todo Cambia",
+  "artist": "Mercedes Sosa",
+  "tastes": [
+   "cantautor",
+   "latino"
+  ],
+  "spotifyId": "0njOsb3y8TnwIJC7GnlWwD",
+  "bpm": 100
+ },
+ {
+  "id": "gracias-a-la-vida-mercedes-sosa",
+  "title": "Gracias a la Vida",
+  "artist": "Mercedes Sosa",
+  "tastes": [
+   "cantautor",
+   "latino"
+  ],
+  "spotifyId": "0UKSse3fcKetDzXnXzE1Pv",
+  "bpm": 100,
+  "beats": 3,
+  "pattern": "waltz"
+ },
+ {
+  "id": "run-run-se-fue-pa-l-norte-violeta-parra",
+  "title": "Run Run Se Fue pa'l Norte",
+  "artist": "Violeta Parra",
+  "tastes": [
+   "cantautor",
+   "latino"
+  ],
+  "spotifyId": "7zWb0rsAAjlH8d0ORjDJpP",
+  "bpm": 100
+ },
+ {
+  "id": "el-necio-silvio-rodriguez",
+  "title": "El Necio",
+  "artist": "Silvio Rodríguez",
+  "tastes": [
+   "cantautor"
+  ],
+  "spotifyId": "7aBjLA5CsRufTkt0hGmCA3",
+  "bpm": 100
+ },
+ {
+  "id": "papa-cuentame-otra-vez-ismael-serrano",
+  "title": "Papá Cuéntame Otra Vez",
+  "artist": "Ismael Serrano",
+  "tastes": [
+   "cantautor"
+  ],
+  "spotifyId": "5lg2cApHn9zCVkJcwou0iN",
+  "bpm": 110
+ },
+ {
+  "id": "recuerdo-ismael-serrano",
+  "title": "Recuerdo",
+  "artist": "Ismael Serrano",
+  "tastes": [
+   "cantautor"
+  ],
+  "spotifyId": "3Tfvtcjq2KYrAj4m7f6krZ",
+  "bpm": 100
+ },
+ {
+  "id": "de-alguna-manera-luis-eduardo-aute",
+  "title": "De Alguna Manera",
+  "artist": "Luis Eduardo Aute",
+  "tastes": [
+   "cantautor"
+  ],
+  "spotifyId": "7MtdhnO67fNwuF7Bes1xOh",
+  "bpm": 80
+ },
+ {
+  "id": "al-otro-lado-del-rio-jorge-drexler",
+  "title": "Al Otro Lado del Río",
+  "artist": "Jorge Drexler",
+  "tastes": [
+   "cantautor",
+   "latino"
+  ],
+  "spotifyId": "5BudpQ0Ct9sss8c9Fqv9MJ",
+  "bpm": 100
+ },
+ {
+  "id": "la-planta-14-victor-manuel",
+  "title": "La Planta 14",
+  "artist": "Víctor Manuel",
+  "tastes": [
+   "cantautor"
+  ],
+  "spotifyId": "1uy1AfDRLAliRF0BPKvX7M",
+  "bpm": 110
+ },
+ {
+  "id": "deseo-pedro-guerra",
+  "title": "Deseo",
+  "artist": "Pedro Guerra",
+  "tastes": [
+   "cantautor"
+  ],
+  "spotifyId": "5411AJa73712D3Mvm0tSw3",
+  "bpm": 100
+ },
+ {
+  "id": "riptide-vance-joy",
+  "title": "Riptide",
+  "artist": "Vance Joy",
+  "tastes": [
+   "folk",
+   "pop"
+  ],
+  "spotifyId": "3JvrhDOgAt6p7K8mDyZwRd",
+  "bpm": 102
+ },
+ {
+  "id": "georgia-vance-joy",
+  "title": "Georgia",
+  "artist": "Vance Joy",
+  "tastes": [
+   "folk"
+  ],
+  "spotifyId": "429EttO8gs0bDo2SQfUNSm",
+  "bpm": 76
+ },
+ {
+  "id": "mess-is-mine-vance-joy",
+  "title": "Mess Is Mine",
+  "artist": "Vance Joy",
+  "tastes": [
+   "folk"
+  ],
+  "spotifyId": "29jtZGdgpE2lWm2mkIt6HS",
+  "bpm": 100
+ },
+ {
+  "id": "saturday-sun-vance-joy",
+  "title": "Saturday Sun",
+  "artist": "Vance Joy",
+  "tastes": [
+   "folk"
+  ],
+  "spotifyId": "2RiBogNRfulkNf7fVbPOrJ",
+  "bpm": 110
+ },
+ {
+  "id": "ho-hey-the-lumineers",
+  "title": "Ho Hey",
+  "artist": "The Lumineers",
+  "tastes": [
+   "folk"
+  ],
+  "spotifyId": "0W4Kpfp1w2xkY3PrV714B7",
+  "bpm": 80
+ },
+ {
+  "id": "cleopatra-the-lumineers",
+  "title": "Cleopatra",
+  "artist": "The Lumineers",
+  "tastes": [
+   "folk"
+  ],
+  "spotifyId": "2ToW7zhGCrVrLU4fiKj9U1",
+  "bpm": 115
+ },
+ {
+  "id": "home-passenger",
+  "title": "Home",
+  "artist": "Passenger",
+  "tastes": [
+   "folk"
+  ],
+  "spotifyId": "1JzlxhSeQmIotyu0EIpkZU",
+  "bpm": 110
+ },
+ {
+  "id": "copenhague-vetusta-morla",
+  "title": "Copenhague",
+  "artist": "Vetusta Morla",
+  "tastes": [
+   "folk",
+   "rock-es"
+  ],
+  "spotifyId": "4bZEZhCq2kqUxnMacXVl5x",
+  "bpm": 110
+ },
+ {
+  "id": "la-deriva-vetusta-morla",
+  "title": "La Deriva",
+  "artist": "Vetusta Morla",
+  "tastes": [
+   "folk",
+   "rock-es"
+  ],
+  "spotifyId": "3yAVc9zsc742nCxO8mDB8T",
+  "bpm": 120
+ },
+ {
+  "id": "club-de-fans-de-john-boy-love-of-lesbian",
+  "title": "Club de Fans de John Boy",
+  "artist": "Love of Lesbian",
+  "tastes": [
+   "folk",
+   "pop-es"
+  ],
+  "spotifyId": "04bVV45KVRvd1h0hfLqRjQ",
+  "bpm": 120
+ },
+ {
+  "id": "algunas-plantas-love-of-lesbian",
+  "title": "Algunas Plantas",
+  "artist": "Love of Lesbian",
+  "tastes": [
+   "folk",
+   "pop-es"
+  ],
+  "spotifyId": "0IvbRJyAT2UGQDNwbpOuKP",
+  "bpm": 100
+ },
+ {
+  "id": "1999-love-of-lesbian",
+  "title": "1999",
+  "artist": "Love of Lesbian",
+  "tastes": [
+   "folk",
+   "pop-es"
+  ],
+  "spotifyId": "5uqQQhIvR1S7XiPbc3iWF5",
+  "bpm": 110
+ },
+ {
+  "id": "copacabana-izal",
+  "title": "Copacabana",
+  "artist": "IZAL",
+  "tastes": [
+   "folk",
+   "pop-es"
+  ],
+  "spotifyId": "4hTXeWayUVMwoz6v1CviSN",
+  "bpm": 120
+ },
+ {
+  "id": "despedida-izal",
+  "title": "Despedida",
+  "artist": "IZAL",
+  "tastes": [
+   "folk",
+   "pop-es"
+  ],
+  "spotifyId": "3Ye0P7D5bGfuDmTCKJuWxy",
+  "bpm": 110
+ },
+ {
+  "id": "guantanamera-guitarricadelafuente",
+  "title": "Guantanamera",
+  "artist": "Guitarricadelafuente",
+  "tastes": [
+   "folk",
+   "latino"
+  ],
+  "spotifyId": "5QAya5bSSiKlh1h4qeeq38",
+  "bpm": 100
+ },
+ {
+  "id": "the-times-they-are-a-changin-bob-dylan",
+  "title": "The Times They Are A-Changin'",
+  "artist": "Bob Dylan",
+  "tastes": [
+   "folk",
+   "clasicos"
+  ],
+  "spotifyId": "6AjDfUmoVgr26M0SFBPpIu",
+  "bpm": 90,
+  "beats": 3,
+  "pattern": "waltz"
+ },
+ {
+  "id": "knockin-on-heaven-s-door-bob-dylan",
+  "title": "Knockin' On Heaven's Door",
+  "artist": "Bob Dylan",
+  "tastes": [
+   "folk",
+   "clasicos",
+   "rock"
+  ],
+  "spotifyId": "6HSXNV0b4M4cLJ7ljgVVeh",
+  "bpm": 69
+ },
+ {
+  "id": "so-long-marianne-leonard-cohen",
+  "title": "So Long, Marianne",
+  "artist": "Leonard Cohen",
+  "tastes": [
+   "folk",
+   "cantautor"
+  ],
+  "spotifyId": "14CsqOaDkOkrZ49UJLtuOJ",
+  "bpm": 120
+ },
+ {
+  "id": "the-first-cut-is-the-deepest-cat-stevens",
+  "title": "The First Cut Is the Deepest",
+  "artist": "Cat Stevens",
+  "tastes": [
+   "folk",
+   "clasicos"
+  ],
+  "spotifyId": "44NEZGVj6bElfwpLb1LBVx",
+  "bpm": 100
+ },
+ {
+  "id": "boulevard-of-broken-dreams-green-day",
+  "title": "Boulevard of Broken Dreams",
+  "artist": "Green Day",
+  "tastes": [
+   "rock"
+  ],
+  "spotifyId": "5GorCbAP4aL0EJ16frG2hd",
+  "bpm": 83
+ },
+ {
+  "id": "good-riddance-time-of-your-life-green-day",
+  "title": "Good Riddance (Time of Your Life)",
+  "artist": "Green Day",
+  "tastes": [
+   "rock",
+   "folk"
+  ],
+  "spotifyId": "6ORqU0bHbVCRjXm9AjyHyZ",
+  "bpm": 95
+ },
+ {
+  "id": "wonderwall-oasis",
+  "title": "Wonderwall",
+  "artist": "Oasis",
+  "tastes": [
+   "rock",
+   "pop"
+  ],
+  "spotifyId": "7ygpwy2qP3NbrxVkHvUhXY",
+  "bpm": 87
+ },
+ {
+  "id": "highway-to-hell-ac-dc",
+  "title": "Highway to Hell",
+  "artist": "AC/DC",
+  "tastes": [
+   "rock"
+  ],
+  "spotifyId": "2zYzyRzz6pRmhPzyfMEC8s",
+  "bpm": 116
+ },
+ {
+  "id": "hotel-california-eagles",
+  "title": "Hotel California",
+  "artist": "Eagles",
+  "tastes": [
+   "rock",
+   "clasicos"
+  ],
+  "spotifyId": "40riOy7x9W7GXjyGp4pjAv",
+  "bpm": 75
+ },
+ {
+  "id": "take-it-easy-eagles",
+  "title": "Take It Easy",
+  "artist": "Eagles",
+  "tastes": [
+   "rock",
+   "folk"
+  ],
+  "spotifyId": "4yugZvBYaoREkJKtbG08Qr",
+  "bpm": 138
+ },
+ {
+  "id": "have-you-ever-seen-the-rain-creedence-clearwater",
+  "title": "Have You Ever Seen the Rain",
+  "artist": "Creedence Clearwater Revival",
+  "tastes": [
+   "rock",
+   "clasicos"
+  ],
+  "spotifyId": "2LawezPeJhN4AWuSB0GtAU",
+  "bpm": 116
+ },
+ {
+  "id": "otherside-red-hot-chili-peppers",
+  "title": "Otherside",
+  "artist": "Red Hot Chili Peppers",
+  "tastes": [
+   "rock"
+  ],
+  "spotifyId": "64BbK9SFKH2jk86U3dGj2P",
+  "bpm": 123
+ },
+ {
+  "id": "another-brick-in-the-wall-pt-2-pink-floyd",
+  "title": "Another Brick in the Wall, Pt. 2",
+  "artist": "Pink Floyd",
+  "tastes": [
+   "rock",
+   "clasicos"
+  ],
+  "spotifyId": "4gMgiXfqyzZLMhsksGmbQV",
+  "bpm": 104
+ },
+ {
+  "id": "bed-of-roses-bon-jovi",
+  "title": "Bed of Roses",
+  "artist": "Bon Jovi",
+  "tastes": [
+   "rock"
+  ],
+  "spotifyId": "1zng9uqqXoPkmU05nsAlsw",
+  "bpm": 70
+ },
+ {
+  "id": "brown-sugar-the-rolling-stones",
+  "title": "Brown Sugar",
+  "artist": "The Rolling Stones",
+  "tastes": [
+   "rock",
+   "clasicos"
+  ],
+  "spotifyId": "61UuPxxYUvacEH6SHIK3sU",
+  "bpm": 128
+ },
+ {
+  "id": "message-in-a-bottle-the-police",
+  "title": "Message in a Bottle",
+  "artist": "The Police",
+  "tastes": [
+   "rock"
+  ],
+  "spotifyId": "1oYYd2gnWZYrt89EBXdFiO",
+  "bpm": 150
+ },
+ {
+  "id": "where-did-you-sleep-last-night-unplugged-nirvana",
+  "title": "Where Did You Sleep Last Night (Unplugged)",
+  "artist": "Nirvana",
+  "tastes": [
+   "rock",
+   "folk"
+  ],
+  "spotifyId": "551qy5vUgrUfEUc4dCNfht",
+  "bpm": 80,
+  "beats": 3,
+  "pattern": "waltz"
+ },
+ {
+  "id": "let-it-be-the-beatles",
+  "title": "Let It Be",
+  "artist": "The Beatles",
+  "tastes": [
+   "clasicos",
+   "pop"
+  ],
+  "spotifyId": "4qsVPnhbvEooD1bSNqvvh0",
+  "bpm": 72
+ },
+ {
+  "id": "twist-and-shout-the-beatles",
+  "title": "Twist and Shout",
+  "artist": "The Beatles",
+  "tastes": [
+   "clasicos"
+  ],
+  "spotifyId": "5ZBeML7Lf3FMEVviTyvi8l",
+  "bpm": 124
+ },
+ {
+  "id": "come-together-the-beatles",
+  "title": "Come Together",
+  "artist": "The Beatles",
+  "tastes": [
+   "clasicos",
+   "rock"
+  ],
+  "spotifyId": "2EqlS6tkEnglzr7tkKAAYD",
+  "bpm": 82
+ },
+ {
+  "id": "can-t-help-falling-in-love-elvis-presley",
+  "title": "Can't Help Falling in Love",
+  "artist": "Elvis Presley",
+  "tastes": [
+   "clasicos",
+   "pop"
+  ],
+  "spotifyId": "44AyOl4qVkzS48vBsbNXaC",
+  "bpm": 100,
+  "beats": 3,
+  "pattern": "waltz"
+ },
+ {
+  "id": "burning-love-elvis-presley",
+  "title": "Burning Love",
+  "artist": "Elvis Presley",
+  "tastes": [
+   "clasicos",
+   "rock"
+  ],
+  "spotifyId": "7zMUCLm1TN9o9JlLISztxO",
+  "bpm": 140
+ },
+ {
+  "id": "hound-dog-elvis-presley",
+  "title": "Hound Dog",
+  "artist": "Elvis Presley",
+  "tastes": [
+   "clasicos",
+   "rock"
+  ],
+  "spotifyId": "64Ny7djQ6rNJspquof2KoX",
+  "bpm": 140
+ },
+ {
+  "id": "suspicious-minds-elvis-presley",
+  "title": "Suspicious Minds",
+  "artist": "Elvis Presley",
+  "tastes": [
+   "clasicos"
+  ],
+  "spotifyId": "1H5IfYyIIAlgDX8zguUzns",
+  "bpm": 116
+ },
+ {
+  "id": "candle-in-the-wind-elton-john",
+  "title": "Candle in the Wind",
+  "artist": "Elton John",
+  "tastes": [
+   "clasicos",
+   "pop"
+  ],
+  "spotifyId": "1L9fzw2pXprOqtemTwtxXF",
+  "bpm": 76
+ },
+ {
+  "id": "your-song-elton-john",
+  "title": "Your Song",
+  "artist": "Elton John",
+  "tastes": [
+   "clasicos",
+   "pop"
+  ],
+  "spotifyId": "38zsOOcu31XbbYj9BIPUF1",
+  "bpm": 64
+ },
+ {
+  "id": "stir-it-up-bob-marley-the-wailers",
+  "title": "Stir It Up",
+  "artist": "Bob Marley & The Wailers",
+  "tastes": [
+   "clasicos"
+  ],
+  "spotifyId": "3sqZDdEO5viqNqMCNem5m5",
+  "bpm": 98,
+  "beats": 4,
+  "pattern": "offbeat"
+ },
+ {
+  "id": "could-you-be-loved-bob-marley-the-wailers",
+  "title": "Could You Be Loved",
+  "artist": "Bob Marley & The Wailers",
+  "tastes": [
+   "clasicos"
+  ],
+  "spotifyId": "5O4erNlJ74PIF6kGol1ZrC",
+  "bpm": 103,
+  "beats": 4,
+  "pattern": "offbeat"
+ },
+ {
+  "id": "crazy-love-van-morrison",
+  "title": "Crazy Love",
+  "artist": "Van Morrison",
+  "tastes": [
+   "clasicos",
+   "folk"
+  ],
+  "spotifyId": "2hjAc6x8EoSLhGxRNg8KEw",
+  "bpm": 70
+ }
+]

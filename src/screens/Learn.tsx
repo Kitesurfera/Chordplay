@@ -1,9 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Icon, type IconName } from '../components/Icon';
 import { Cover, Ring, Stars } from '../components/ui';
 import { InstrumentArt } from '../components/Art';
+import { TastesSheet } from '../components/TastePicker';
 import { COURSES, type Lesson, type LessonKind } from '../data/lessons';
-import { SONGS } from '../data/songs';
+import { tasteById } from '../data/tastes';
+import { chordsTaught, lessonLabel, rankSongs, usePath, type SongPick } from '../lib/path';
+import { displayChord } from '../lib/music';
 import { go } from '../lib/router';
 import { todayKey, useApp, useLevel, useToday } from '../lib/store';
 import type { InstrumentId } from '../lib/instruments';
@@ -61,7 +64,16 @@ export function LearnScreen() {
     });
   }, [s.days]);
 
-  const songOfDay = SONGS[Math.floor(Date.now() / 86400000) % SONGS.length];
+  const path = usePath(s.instrument);
+  const nextLabel = lessonLabel(next, path.get(next.id));
+  const [tastesOpen, setTastesOpen] = useState(false);
+  // Songs in the student's styles, best first: those playable with the chords learned so far lead.
+  const forYou = useMemo(() => {
+    const inPath = new Set([...path.values()].map((p) => p.song.id));
+    return rankSongs(s.instrument, s.tastes, chordsTaught(s.instrument, next.id)).filter((p) => !inPath.has(p.song.id) && (!s.tastes.length || p.taste));
+  }, [s.instrument, s.tastes, next.id, path]);
+  const pool = forYou.slice(0, 30);
+  const songOfDay = pool.length ? pool[Math.floor(Date.now() / 86400000) % pool.length].song : null;
 
   return (
     <div className="screen">
@@ -142,8 +154,9 @@ export function LearnScreen() {
         </div>
         <div className="row" style={{ alignItems: 'flex-start', marginTop: 6 }}>
           <div className="grow">
-            <h2 className="title-l">{next.title}</h2>
-            <p className="small muted mt-s">{next.subtitle}</p>
+            {next.kind === 'song' && <div className="tiny muted" style={{ fontWeight: 750 }}>{next.title}</div>}
+            <h2 className="title-l">{nextLabel.title}</h2>
+            <p className="small muted mt-s">{nextLabel.subtitle}</p>
           </div>
           <div style={{ marginTop: -6, marginRight: -4 }}>
             <InstrumentArt kind={s.instrument} size={44} tilt={18} />
@@ -173,16 +186,49 @@ export function LearnScreen() {
         <QuickCard icon="metronome" color="#ffb547" title="Metrónomo" sub="Marca el ritmo" onClick={() => go('/tool/metronome')} />
       </div>
 
+      {/* Tastes */}
+      {!s.tastes.length && (
+        <button className="card tap row mt" onClick={() => setTastesOpen(true)} style={{ gap: 14, borderColor: 'var(--amber)' }}>
+          <div className="badge-icon" style={{ background: 'rgba(255,181,71,.16)', color: 'var(--amber)', width: 48, height: 48, borderRadius: 16 }}>
+            <Icon name="music" size={24} />
+          </div>
+          <div className="grow">
+            <div className="title-s">¿Qué música te gusta?</div>
+            <div className="tiny muted">Dínoslo y tu ruta tendrá canciones de tu estilo.</div>
+          </div>
+          <Icon name="next" />
+        </button>
+      )}
+
+      {/* Songs for you */}
+      {s.tastes.length > 0 && forYou.length > 0 && (
+        <section className="mt-l">
+          <div className="row between">
+            <div className="title-m">Para ti</div>
+            <button className="link-btn" onClick={() => setTastesOpen(true)}>
+              Tus gustos
+            </button>
+          </div>
+          <div className="hscroll mt-s">
+            {forYou.slice(0, 10).map((p) => (
+              <SongCard key={p.song.id} pick={p} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Song of the day */}
-      <button className="card tap row mt" onClick={() => go('/song/' + songOfDay.id)} style={{ gap: 14 }}>
-        <Cover title={songOfDay.title} colors={songOfDay.colors} size={56} />
-        <div className="grow">
-          <div className="eyebrow">Canción del día</div>
-          <div className="title-s">{songOfDay.title}</div>
-          <div className="tiny muted">{songOfDay.artist}</div>
-        </div>
-        <Icon name="next" />
-      </button>
+      {songOfDay && (
+        <button className="card tap row mt" onClick={() => go('/song/' + songOfDay.id)} style={{ gap: 14 }}>
+          <Cover title={songOfDay.title} colors={songOfDay.colors} size={56} />
+          <div className="grow">
+            <div className="eyebrow">Canción del día</div>
+            <div className="title-s">{songOfDay.title}</div>
+            <div className="tiny muted">{songOfDay.artist}</div>
+          </div>
+          <Icon name="next" />
+        </button>
+      )}
 
       {/* Path */}
       {units.map((u) => (
@@ -198,10 +244,37 @@ export function LearnScreen() {
               </span>
             </div>
           </div>
-          <PathNodes lessons={u.lessons} color={u.color} unlocked={unlocked} current={next.id} />
+          <PathNodes lessons={u.lessons} color={u.color} unlocked={unlocked} current={next.id} path={path} />
         </section>
       ))}
+
+      <TastesSheet open={tastesOpen} onClose={() => setTastesOpen(false)} />
     </div>
+  );
+}
+
+function SongCard({ pick }: { pick: SongPick }) {
+  const notation = useApp((s) => s.notation);
+  const { song, fit, taste } = pick;
+  const t = taste ? tasteById(taste) : undefined;
+  return (
+    <button className="card tap" onClick={() => go('/song/' + song.id)} style={{ width: 168, padding: 12, textAlign: 'left' }}>
+      <Cover title={song.title} colors={song.colors} size={144} />
+      <div className="title-s mt-s" style={{ fontSize: 15, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {song.title}
+      </div>
+      <div className="tiny muted" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {song.artist}
+      </div>
+      <div className="tiny mt-s" style={{ fontWeight: 750, color: fit.unknown.length ? 'var(--muted)' : 'var(--mint)' }}>
+        {fit.unknown.length ? `Te falta: ${fit.unknown.map((c) => displayChord(c, notation)).join(', ')}` : 'Ya puedes tocarla'}
+      </div>
+      {t && (
+        <div className="tiny" style={{ color: t.color, fontWeight: 700 }}>
+          {t.label}
+        </div>
+      )}
+    </button>
   );
 }
 
@@ -219,7 +292,7 @@ function QuickCard({ icon, color, title, sub, onClick }: { icon: IconName; color
   );
 }
 
-function PathNodes({ lessons, color, unlocked, current }: { lessons: Lesson[]; color: string; unlocked: Set<string>; current: string }) {
+function PathNodes({ lessons, color, unlocked, current, path }: { lessons: Lesson[]; color: string; unlocked: Set<string>; current: string; path: Map<string, SongPick> }) {
   const progress = useApp((s) => s.lessons);
   const offsets = [0, 60, 88, 60, 0, -60, -88, -60];
   const rowH = 104;
@@ -250,6 +323,7 @@ function PathNodes({ lessons, color, unlocked, current }: { lessons: Lesson[]; c
         const open = unlocked.has(l.id);
         const isCurrent = l.id === current;
         const x = offsets[i % offsets.length];
+        const label = lessonLabel(l, path.get(l.id));
         return (
           <div key={l.id} style={{ position: 'absolute', top: i * rowH, left: '50%', transform: `translateX(calc(-50% + ${x}px))`, textAlign: 'center', width: 140 }}>
             {isCurrent && (
@@ -260,7 +334,7 @@ function PathNodes({ lessons, color, unlocked, current }: { lessons: Lesson[]; c
             <button
               onClick={() => open && go('/lesson/' + l.id)}
               disabled={!open}
-              aria-label={`${l.title}${done ? ', completada' : open ? '' : ', bloqueada'}`}
+              aria-label={`${label.title}${done ? ', completada' : open ? '' : ', bloqueada'}`}
               className={isCurrent ? 'pulse' : ''}
               style={{
                 width: 76,
@@ -279,8 +353,13 @@ function PathNodes({ lessons, color, unlocked, current }: { lessons: Lesson[]; c
               <Icon name={open ? KIND_ICON[l.kind] : 'lock'} size={30} />
             </button>
             <div className="tiny" style={{ fontWeight: 750, marginTop: 8, color: open ? 'var(--text)' : 'var(--dim)', lineHeight: 1.2 }}>
-              {l.title}
+              {label.title}
             </div>
+            {l.kind === 'song' && path.get(l.id) && (
+              <div className="tiny muted" style={{ fontSize: 11, lineHeight: 1.2 }}>
+                {path.get(l.id)!.song.artist}
+              </div>
+            )}
             {done && (
               <div style={{ marginTop: 2 }}>
                 <Stars value={done.stars} size={12} />

@@ -163,6 +163,11 @@ function respell(sections: ChartSection[]): ChartSection[] {
   return sections.map((s) => ({ ...s, chords: s.chords.map(fix) }));
 }
 
+/** Chords-only sheet for a dataset chord string, accidentals spelled for its key. */
+export function sheetFromChordonomicon(raw: string): string {
+  return chartToSheet({ sections: respell(parseChordonomicon(raw)), spotifyId: '', source: 'chordonomicon' });
+}
+
 export function transposeChart(chart: SongChart, n: number): SongChart {
   return { ...chart, sections: chart.sections.map((s) => ({ ...s, chords: s.chords.map((c) => transposeChord(c, n)) })) };
 }

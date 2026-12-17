@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { Cover, Difficulty } from '../components/ui';
-import { GENRES, SONGS } from '../data/songs';
-import { parseSheet, uniqueChords } from '../lib/chordpro';
+import { SONGS } from '../data/songs';
+import { TASTES, type TasteId } from '../data/tastes';
+import { chordsTaught, rankSongs, songChords } from '../lib/path';
 import { displayChord } from '../lib/music';
+import { useUnlocked } from './Learn';
 import { go } from '../lib/router';
 import { useApp } from '../lib/store';
 import { ytThumb } from '../lib/youtube';
@@ -12,19 +14,33 @@ import { isSpotifyConnected } from '../lib/spotify';
 export function SongsScreen() {
   const [q, setQ] = useState('');
   const [find, setFind] = useState('');
-  const [genre, setGenre] = useState<(typeof GENRES)[number]>('Todas');
+  const tastes = useApp((s) => s.tastes);
+  const inst = useApp((s) => s.instrument);
+  const [filter, setFilter] = useState<'para-ti' | 'todas' | TasteId>(tastes.length ? 'para-ti' : 'todas');
   const [onlyFav, setOnlyFav] = useState(false);
   const notation = useApp((s) => s.notation);
+  const { next } = useUnlocked(inst);
   const favorites = useApp((s) => s.favorites);
   const mySongs = useApp((s) => s.mySongs);
   const played = useApp((s) => s.songsPlayed);
 
+  // "Para ti": the student's styles, songs playable with the chords learned so far first.
+  const ranked = useMemo(() => rankSongs(inst, tastes, chordsTaught(inst, next.id)), [inst, tastes, next.id]);
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return SONGS.filter((s) => (genre === 'Todas' || s.genre === genre) && (!onlyFav || favorites.includes(s.id)) && (!needle || (s.title + ' ' + s.artist).toLowerCase().includes(needle)));
-  }, [q, genre, onlyFav, favorites]);
-
-  const chordsOf = useMemo(() => Object.fromEntries(SONGS.map((s) => [s.id, uniqueChords(parseSheet(s.sheet).lines)])), []);
+    const base = filter === 'para-ti' ? ranked.filter((p) => p.taste).map((p) => p.song) : SONGS;
+    return base.filter(
+      (s) =>
+        (filter === 'para-ti' || filter === 'todas' || s.tastes.includes(filter)) &&
+        (!onlyFav || favorites.includes(s.id)) &&
+        (!needle || (s.title + ' ' + s.artist).toLowerCase().includes(needle)),
+    );
+  }, [q, filter, onlyFav, favorites, ranked]);
+  const filters: { id: 'para-ti' | 'todas' | TasteId; label: string }[] = [
+    ...(tastes.length ? [{ id: 'para-ti' as const, label: 'Para ti' }] : []),
+    { id: 'todas', label: 'Todas' },
+    ...TASTES.map((t) => ({ id: t.id, label: t.label })),
+  ];
 
   return (
     <div className="screen">
@@ -41,7 +57,7 @@ export function SongsScreen() {
           Tu música
         </div>
         <h2 className="title-m mt-s">¿Qué canción quieres tocar?</h2>
-        <p className="small muted mt-s">Búscala en YouTube o Spotify y suena aquí mismo. Chordplay la escucha y saca los acordes sincronizados.</p>
+        <p className="small muted mt-s">Búscala en YouTube o Spotify y suena aquí mismo. Buscamos sus acordes para que la toques a la vez.</p>
         <form
           className="row mt"
           style={{ position: 'relative', zIndex: 1 }}
@@ -95,7 +111,7 @@ export function SongsScreen() {
 
       <div className="section-head">
         <h2 className="title-m">Cancionero</h2>
-        <span className="tiny muted">Dominio público</span>
+        <span className="tiny muted">{SONGS.length} canciones</span>
       </div>
       <div style={{ position: 'relative' }}>
         <span style={{ position: 'absolute', left: 14, top: 13, color: 'var(--dim)' }}>
@@ -104,9 +120,9 @@ export function SongsScreen() {
         <input className="input" style={{ paddingLeft: 46 }} placeholder="Buscar canción o artista" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar canción" />
       </div>
       <div className="hscroll mt">
-        {GENRES.map((g) => (
-          <button key={g} className={'chip' + (genre === g ? ' on' : '')} onClick={() => setGenre(g)}>
-            {g}
+        {filters.map((f) => (
+          <button key={f.id} className={'chip' + (filter === f.id ? ' on' : '')} onClick={() => setFilter(f.id)}>
+            {f.label}
           </button>
         ))}
       </div>
@@ -128,7 +144,7 @@ export function SongsScreen() {
               <div className="row gap-s mt-s" style={{ flexWrap: 'wrap', rowGap: 4 }}>
                 <Difficulty level={s.difficulty} />
                 <span className="tiny" style={{ color: 'var(--mint)', fontWeight: 750 }}>
-                  {chordsOf[s.id]
+                  {songChords(s)
                     .slice(0, 5)
                     .map((c) => displayChord(c, notation))
                     .join(' · ')}

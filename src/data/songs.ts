@@ -1,11 +1,17 @@
-// Built-in songbook: traditional and public-domain songs with chords.
-// Your own favourites come in through Spotify / YouTube import.
+// Built-in songbook: traditional and public-domain songs with full sheets, plus the
+// catalog of well-known songs (chords only, from Chordonomicon) in ./catalog.ts.
+
+import { CATALOG } from './catalog';
+import type { TasteId } from './tastes';
 
 export interface Song {
   id: string;
   title: string;
   artist: string;
-  genre: 'Infantil' | 'Latina' | 'Navidad' | 'Folk' | 'Gospel' | 'Hawaiana' | 'Clásica';
+  /** Display label of the style. */
+  genre: string;
+  /** Music tastes this song is a good pick for. */
+  tastes: TasteId[];
   difficulty: 1 | 2 | 3;
   bpm: number;
   beats: number; // beats per bar
@@ -13,14 +19,19 @@ export interface Song {
   sheet: string;
   colors: [string, string];
   query: string; // for YouTube / Spotify search
+  /** Spotify track of the original recording (catalog songs). */
+  spotifyId?: string;
+  /** Where the chords come from, when they are not traditional. */
+  source?: 'chordonomicon';
 }
 
-export const SONGS: Song[] = [
+const TRADITIONAL: Song[] = [
   {
     id: 'arroz-con-leche',
     title: 'Arroz con leche',
     artist: 'Tradicional',
     genre: 'Infantil',
+    tastes: ['infantil'],
     difficulty: 1,
     bpm: 96,
     beats: 4,
@@ -38,6 +49,7 @@ que sepa abrir la puerta para ir a ju[C]gar`,
     title: 'Cumpleaños feliz',
     artist: 'Tradicional',
     genre: 'Infantil',
+    tastes: ['infantil'],
     difficulty: 1,
     bpm: 100,
     beats: 3,
@@ -55,6 +67,7 @@ cumple[G]años fe[D7]liz [G]`,
     title: 'Estrellita, ¿dónde estás?',
     artist: 'Tradicional',
     genre: 'Infantil',
+    tastes: ['infantil'],
     difficulty: 1,
     bpm: 90,
     beats: 4,
@@ -74,6 +87,7 @@ cumple[G]años fe[D7]liz [G]`,
     title: 'La cucaracha',
     artist: 'Tradicional mexicana',
     genre: 'Latina',
+    tastes: ['latino', 'infantil'],
     difficulty: 1,
     bpm: 112,
     beats: 4,
@@ -91,6 +105,7 @@ porque no tiene, porque le falta, una pata de a[C]trás`,
     title: 'La Bamba',
     artist: 'Tradicional (son jarocho)',
     genre: 'Latina',
+    tastes: ['latino', 'infantil'],
     difficulty: 2,
     bpm: 140,
     beats: 4,
@@ -117,6 +132,7 @@ soy capi[C]tán, soy capi[F]tán [G]
     title: 'Cielito lindo',
     artist: 'Quirino Mendoza y Cortés (1882)',
     genre: 'Latina',
+    tastes: ['latino', 'infantil'],
     difficulty: 2,
     bpm: 132,
     beats: 3,
@@ -137,6 +153,7 @@ porque cantando se a[G7]legran, cielito lindo, los cora[C]zones`,
     title: 'De colores',
     artist: 'Tradicional',
     genre: 'Latina',
+    tastes: ['latino', 'infantil'],
     difficulty: 2,
     bpm: 104,
     beats: 3,
@@ -155,6 +172,7 @@ y por eso los grandes amores de muchos co[C]lores me gustan a mí`,
     title: 'Los peces en el río',
     artist: 'Villancico tradicional',
     genre: 'Navidad',
+    tastes: ['infantil'],
     difficulty: 2,
     bpm: 120,
     beats: 4,
@@ -176,6 +194,7 @@ los cabellos son de oro [E]y el peine de plata [Am]fina
     title: 'Campana sobre campana',
     artist: 'Villancico tradicional andaluz',
     genre: 'Navidad',
+    tastes: ['infantil'],
     difficulty: 1,
     bpm: 112,
     beats: 4,
@@ -196,6 +215,7 @@ que los [G]ángeles tocan
     title: 'Noche de paz',
     artist: 'F. X. Gruber · letra en español de F. Fliedner',
     genre: 'Navidad',
+    tastes: ['infantil'],
     difficulty: 2,
     bpm: 84,
     beats: 3,
@@ -215,6 +235,7 @@ que los [G]ángeles tocan
     title: 'Jingle Bells',
     artist: 'James Lord Pierpont (1857)',
     genre: 'Navidad',
+    tastes: ['infantil'],
     difficulty: 2,
     bpm: 120,
     beats: 4,
@@ -238,6 +259,7 @@ What fun it is to [D7]ride and sing a sleighing song to[G]night
     title: 'Aloha ʻOe',
     artist: 'Liliʻuokalani (1878)',
     genre: 'Hawaiana',
+    tastes: ['folk', 'infantil'],
     difficulty: 2,
     bpm: 80,
     beats: 4,
@@ -255,6 +277,7 @@ E ke onaona noho i ka [G7]lipo
     title: 'Kumbaya',
     artist: 'Espiritual tradicional',
     genre: 'Gospel',
+    tastes: ['folk', 'infantil'],
     difficulty: 1,
     bpm: 76,
     beats: 3,
@@ -278,6 +301,7 @@ Oh [F]Lord, [C]kum[G7]ba[C]ya`,
     title: 'Amazing Grace',
     artist: 'John Newton (1779)',
     genre: 'Gospel',
+    tastes: ['folk', 'infantil'],
     difficulty: 2,
     bpm: 80,
     beats: 3,
@@ -301,6 +325,7 @@ the [Em]hour I [D7]first be[G]lieved`,
     title: 'When the Saints Go Marching In',
     artist: 'Espiritual tradicional',
     genre: 'Gospel',
+    tastes: ['folk', 'infantil'],
     difficulty: 1,
     bpm: 120,
     beats: 4,
@@ -318,6 +343,7 @@ when the [C]saints go [G7]marching [C]in`,
     title: 'Oh! Susanna',
     artist: 'Stephen Foster (1848)',
     genre: 'Folk',
+    tastes: ['folk', 'infantil'],
     difficulty: 1,
     bpm: 120,
     beats: 4,
@@ -337,6 +363,7 @@ for I [C]come from Alabama with my [G7]banjo on my [C]knee`,
     title: 'Oh My Darling, Clementine',
     artist: 'Tradicional americana',
     genre: 'Folk',
+    tastes: ['folk', 'infantil'],
     difficulty: 1,
     bpm: 110,
     beats: 3,
@@ -356,6 +383,7 @@ you are [C]lost and gone forever, dreadful [G7]sorry, Clemen[C]tine`,
     title: 'Red River Valley',
     artist: 'Tradicional americana',
     genre: 'Folk',
+    tastes: ['folk', 'infantil'],
     difficulty: 2,
     bpm: 96,
     beats: 4,
@@ -379,6 +407,7 @@ and the [D7]cowboy who loved you so [G]true`,
     title: 'Scarborough Fair',
     artist: 'Balada tradicional inglesa',
     genre: 'Folk',
+    tastes: ['folk', 'infantil'],
     difficulty: 3,
     bpm: 100,
     beats: 3,
@@ -396,6 +425,7 @@ Re[Am]member [C]me to one who lives [G]there
     title: 'Greensleeves',
     artist: 'Tradicional inglesa (s. XVI)',
     genre: 'Clásica',
+    tastes: ['clasicos', 'folk'],
     difficulty: 3,
     bpm: 96,
     beats: 3,
@@ -419,6 +449,7 @@ and [Am]who but my [E]lady [Am]Greensleeves`,
     title: 'House of the Rising Sun',
     artist: 'Folk tradicional americano',
     genre: 'Folk',
+    tastes: ['folk', 'clasicos', 'rock'],
     difficulty: 3,
     bpm: 112,
     beats: 3,
@@ -433,5 +464,6 @@ and [Am]God, I [E]know I'm [Am]one [E]`,
   },
 ];
 
+export const SONGS: Song[] = [...CATALOG, ...TRADITIONAL];
+
 export const songById = (id: string) => SONGS.find((s) => s.id === id);
-export const GENRES = ['Todas', 'Infantil', 'Latina', 'Navidad', 'Folk', 'Gospel', 'Hawaiana', 'Clásica'] as const;

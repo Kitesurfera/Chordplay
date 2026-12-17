@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware';
 import type { InstrumentId } from './instruments';
 import type { Notation } from './music';
 import type { SongChart } from './chordlookup';
+import type { TasteId } from '../data/tastes';
 import { ACHIEVEMENTS } from '../data/achievements';
 
 export type SkillLevel = 'first' | 'beginner' | 'casual' | 'intermediate';
@@ -51,6 +52,8 @@ interface Persisted {
   instrument: InstrumentId;
   skill: SkillLevel;
   dailyGoal: number; // minutes
+  /** Music the student likes: picks the songs of the learning path. */
+  tastes: TasteId[];
   notation: Notation;
   leftHanded: boolean;
   a4: number;
@@ -61,7 +64,8 @@ interface Persisted {
   bestStreak: number;
   lastDay: string;
   days: Record<string, DayStat>;
-  lessons: Record<string, { stars: number; at: number }>;
+  /** Completed lessons; song lessons remember which song was played. */
+  lessons: Record<string, { stars: number; at: number; song?: string }>;
   tools: Record<string, ToolStat>;
   achievements: Record<string, number>;
   chordsMastered: string[];
@@ -75,7 +79,7 @@ interface Actions {
   patch: (p: Partial<Persisted>) => void;
   addXp: (amount: number) => void;
   addPractice: (seconds: number) => void;
-  completeLesson: (id: string, stars: number, xp: number) => void;
+  completeLesson: (id: string, stars: number, xp: number, song?: string) => void;
   recordTool: (id: string, score: number, stars: number, xp: number) => void;
   unlock: (id: string) => void;
   masterChord: (chord: string) => void;
@@ -121,6 +125,7 @@ const initial: Persisted = {
   instrument: 'guitar',
   skill: 'first',
   dailyGoal: 10,
+  tastes: [],
   notation: 'latin',
   leftHanded: false,
   a4: 440,
@@ -207,11 +212,13 @@ export const useApp = create<AppState>()(
         }
         checkAchievements();
       },
-      completeLesson: (id, stars, xp) => {
+      completeLesson: (id, stars, xp, song) => {
         const s = get();
         const prev = s.lessons[id];
         const best = Math.max(prev?.stars ?? 0, stars);
-        set({ lessons: { ...s.lessons, [id]: { stars: best, at: Date.now() } } });
+        // The song last played in a lesson stays as that lesson's song.
+        const pinned = song ?? prev?.song;
+        set({ lessons: { ...s.lessons, [id]: { stars: best, at: Date.now(), ...(pinned ? { song: pinned } : {}) } } });
         // Full XP the first time, a bonus for improving, a little for replays.
         const gain = !prev ? xp : stars > prev.stars ? Math.round(xp / 2) : Math.round(xp / 5);
         get().addXp(gain);
@@ -259,6 +266,7 @@ export const useApp = create<AppState>()(
           name: s.name,
           instrument: s.instrument,
           skill: s.skill,
+          tastes: s.tastes,
           notation: s.notation,
           spotifyClientId: s.spotifyClientId,
           mySongs: s.mySongs,

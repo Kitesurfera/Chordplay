@@ -19,7 +19,10 @@ export interface Lesson {
   chord?: string;
   chords?: string[];
   pattern?: string;
+  /** Song lessons: fallback song when `pick` is off. */
   song?: string;
+  /** Song lessons: the song is chosen for each student by their tastes and the chords learned. */
+  pick?: boolean;
   tips: string[];
   xp: number;
 }
@@ -225,10 +228,11 @@ export const COURSES: Record<InstrumentId, Unit[]> = {
         {
           id: 'g3-song',
           title: 'Tu primera canción',
-          subtitle: 'Cumpleaños feliz con G, C y D',
+          subtitle: 'Una canción de tu estilo con los acordes que ya sabes',
           kind: 'song',
           song: 'cumpleanos',
-          tips: ['Activa el modo simplificado si un acorde se te resiste.'],
+          pick: true,
+          tips: ['Escucha antes la original para tener el ritmo en la cabeza.', 'Empieza al 75 % de velocidad: mejor un acorde a tiempo que uno perfecto tarde.'],
           xp: 50,
         },
       ],
@@ -271,11 +275,12 @@ export const COURSES: Record<InstrumentId, Unit[]> = {
         },
         {
           id: 'g4-bamba',
-          title: 'La Bamba',
-          subtitle: 'C · F · G con ritmo de rumbita',
+          title: 'Canción para ti',
+          subtitle: 'Repertorio con Re menor y el ritmo nuevo',
           kind: 'song',
           song: 'la-bamba',
-          tips: ['Si el Fa te cuesta, usa el Fa fácil (Fmaj7) del modo simplificado.'],
+          pick: true,
+          tips: ['Prueba el rasgueo rock de esta unidad sobre la canción.', 'Si un acorde se te resiste, el modo simplificado lo cambia por uno fácil.'],
           xp: 50,
         },
       ],
@@ -317,13 +322,26 @@ export const COURSES: Record<InstrumentId, Unit[]> = {
         },
         {
           id: 'g5-peces',
-          title: 'Los peces en el río',
-          subtitle: 'Cadencia andaluza: Am · G · F · E',
+          title: 'Canción para ti',
+          subtitle: 'Ya con Fa y Si menor',
           kind: 'song',
           song: 'peces',
-          tips: ['La bajada Am–G–F–E es el sonido del flamenco.'],
+          pick: true,
+          tips: ['Si la cejilla aún cuesta, toca solo las 4 cuerdas agudas del Fa.'],
           xp: 60,
         },
+      ],
+    },
+    {
+      id: 'g6',
+      title: 'Tu repertorio',
+      subtitle: 'Canciones de tu estilo con todo lo aprendido',
+      color: '#ffb547',
+      lessons: [
+        { id: 'g6-s1', title: 'Canción para ti', subtitle: 'Elegida por tus gustos', kind: 'song', pick: true, tips: ['Mira la cejilla que te proponemos: hace la canción mucho más fácil.'], xp: 60 },
+        { id: 'g6-s2', title: 'Canción para ti', subtitle: 'Elegida por tus gustos', kind: 'song', pick: true, tips: ['Toca con la original de fondo cuando ya te salga a velocidad normal.'], xp: 60 },
+        { id: 'g6-s3', title: 'Canción para ti', subtitle: 'Elegida por tus gustos', kind: 'song', pick: true, tips: ['Cambia el rasgueo: prueba el de pop o el de rumba sobre la misma canción.'], xp: 60 },
+        { id: 'g6-s4', title: 'Canción para ti', subtitle: 'Elegida por tus gustos', kind: 'song', pick: true, tips: ['Ya tienes repertorio: en Canciones hay muchas más de tu estilo.'], xp: 70 },
       ],
     },
   ],
@@ -481,10 +499,11 @@ export const COURSES: Record<InstrumentId, Unit[]> = {
         },
         {
           id: 'u3-estrellita',
-          title: 'Estrellita',
-          subtitle: 'Tu primera canción: C · F · G7',
+          title: 'Tu primera canción',
+          subtitle: 'Una canción de tu estilo con C · Am · F · G',
           kind: 'song',
           song: 'estrellita',
+          pick: true,
           tips: ['Despacio y sin parar: mejor un acorde imperfecto a tiempo que uno perfecto tarde.'],
           xp: 50,
         },
@@ -528,13 +547,26 @@ export const COURSES: Record<InstrumentId, Unit[]> = {
         },
         {
           id: 'u4-aloha',
-          title: 'Aloha ʻOe',
-          subtitle: 'Un clásico hawaiano',
+          title: 'Canción para ti',
+          subtitle: 'Repertorio con Em, D y A',
           kind: 'song',
           song: 'aloha-oe',
-          tips: ['Toca suave, con rasgueos lentos hacia abajo.'],
+          pick: true,
+          tips: ['Toca suave al principio, con rasgueos lentos hacia abajo.'],
           xp: 60,
         },
+      ],
+    },
+    {
+      id: 'u5',
+      title: 'Tu repertorio',
+      subtitle: 'Canciones de tu estilo con todo lo aprendido',
+      color: '#ffb547',
+      lessons: [
+        { id: 'u5-s1', title: 'Canción para ti', subtitle: 'Elegida por tus gustos', kind: 'song', pick: true, tips: ['Escucha antes la original para tener el ritmo en la cabeza.'], xp: 60 },
+        { id: 'u5-s2', title: 'Canción para ti', subtitle: 'Elegida por tus gustos', kind: 'song', pick: true, tips: ['Prueba el rasgueo isla sobre esta canción.'], xp: 60 },
+        { id: 'u5-s3', title: 'Canción para ti', subtitle: 'Elegida por tus gustos', kind: 'song', pick: true, tips: ['Cuando te salga a tiempo, toca con la original de fondo.'], xp: 60 },
+        { id: 'u5-s4', title: 'Canción para ti', subtitle: 'Elegida por tus gustos', kind: 'song', pick: true, tips: ['Ya tienes repertorio: en Canciones hay muchas más de tu estilo.'], xp: 70 },
       ],
     },
   ],

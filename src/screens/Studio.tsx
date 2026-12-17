@@ -686,8 +686,10 @@ function StudioBody({ song, update, lookingUp, onChangeSource, onConnectSpotify 
                       <Icon name="sparkles" />
                     </div>
                     <div className="grow">
-                      <div className="title-s">Sacar acordes escuchando</div>
-                      <div className="tiny muted">Reproduce la canción y el micro anotará los acordes en el momento exacto.</div>
+                      <div className="title-s">
+                        Sacar acordes escuchando <span className="tag">beta</span>
+                      </div>
+                      <div className="tiny muted">Funciona bien con una guitarra o un ukelele solos. Con voz, batería y otros instrumentos se equivoca a menudo: para aprender, mejor las canciones del cancionero.</div>
                     </div>
                   </div>
                   {known.length > 0 ? (

@@ -222,3 +222,18 @@ export function Difficulty({ level }: { level: 1 | 2 | 3 }) {
     </span>
   );
 }
+
+/** Spotify's public embed of the original recording (30 s preview, or the full song when signed in to Spotify). */
+export function SpotifyPreview({ trackId, title }: { trackId: string; title: string }) {
+  return (
+    <iframe
+      title={`${title} en Spotify`}
+      src={`https://open.spotify.com/embed/track/${trackId}?utm_source=generator&theme=0`}
+      width="100%"
+      height={80}
+      style={{ border: 0, borderRadius: 12, display: 'block' }}
+      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+      loading="lazy"
+    />
+  );
+}
